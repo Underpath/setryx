@@ -215,3 +215,39 @@ test('form cues: notes on a step land on the exercise, and set_exercise_cues rep
   const [, isError] = await call('set_exercise_cues', { exercise: bench, cues: 'x' }, readToken);
   assert.equal(isError, true, 'read tokens can’t');
 });
+
+test('tools work when the server only answers to its BASE_URL host (behind a proxy)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'setryx-test-'));
+  const hosted = await buildApp(
+    loadConfig({ DATA_DIR: dir, WEB_DIST: join(dir, 'none'), BASE_URL: 'https://setryx.example.com', TRUST_PROXY: 'true' }),
+    openDb(':memory:'),
+  );
+  const headers = { host: 'setryx.example.com', 'x-forwarded-proto': 'https' };
+  const setup = await hosted.inject({ method: 'POST', url: '/api/v1/setup', headers, payload: { username: 'owner', displayName: 'Owner', password: 'owner password 1' } });
+  assert.equal(setup.statusCode, 201, setup.body);
+  const session = setup.cookies.find((c) => c.name.endsWith('setryx_session'))!;
+  const asOwner = { ...headers, cookie: `${session.name}=${session.value}` };
+  const token = (await hosted.inject({ method: 'POST', url: '/api/v1/tokens', headers: asOwner, payload: { name: 'agent', scope: 'write', expiresInDays: null, password: 'owner password 1' } })).json().secret;
+  await hosted.inject({ method: 'PATCH', url: '/api/v1/admin/mcp', headers: asOwner, payload: { enabled: true } });
+
+  const tool = async (name: string, args: object = {}) => {
+    const res = await hosted.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: { ...headers, authorization: `Bearer ${token}` },
+      payload: { jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } },
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    return res.json().result as { isError?: boolean; content: { text: string }[] };
+  };
+  const listed = await tool('list_workouts');
+  assert.equal(listed.isError, undefined, listed.content[0]!.text);
+  assert.deepEqual(JSON.parse(listed.content[0]!.text), []);
+  const made = await tool('create_workout', { name: 'Push', items: [{ exercise: 'Pushups', reps: 10 }] });
+  assert.equal(made.isError, undefined, made.content[0]!.text);
+
+  // Another name is still turned away at the door.
+  const other = await hosted.inject({ method: 'POST', url: '/mcp', headers: { host: 'evil.example', authorization: `Bearer ${token}` }, payload: { jsonrpc: '2.0', id: 1, method: 'ping' } });
+  assert.equal(other.statusCode, 421);
+  await hosted.close();
+});

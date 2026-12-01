@@ -119,13 +119,22 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const authorization = req.headers.authorization!;
+    // The tools' API calls carry this request's host, which already passed the
+    // allowed-hosts check; inject would otherwise send "localhost:80" and get a 421.
+    const host = req.host;
     const ctx: Ctx = {
       db,
       userId: user.id,
       scope: token.scope,
       async api(method, path, body) {
-        const res = await app.inject({ method, url: `/api/v1${path}`, headers: { authorization, 'x-setryx-internal': app.internalKey }, ...(body === undefined ? {} : { payload: body as object }) });
-        const data = res.body ? res.json() : null;
+        const res = await app.inject({ method, url: `/api/v1${path}`, headers: { host, authorization, 'x-setryx-internal': app.internalKey }, ...(body === undefined ? {} : { payload: body as object }) });
+        let data: any = null;
+        try {
+          data = res.body ? res.json() : null;
+        } catch {
+          req.log.error({ status: res.statusCode, body: res.body.slice(0, 200) }, 'MCP tool got a non-JSON answer from the API');
+          throw new ToolError(`The Setryx server answered ${res.statusCode} with something that isn’t JSON. Check its logs.`);
+        }
         if (res.statusCode >= 400) {
           const fields = data?.fields ? ` (${Object.entries(data.fields).map(([k, v]) => `${k}: ${v}`).join('; ')})` : '';
           throw new ToolError(`${data?.message ?? `The request failed with ${res.statusCode}.`}${fields}`);
