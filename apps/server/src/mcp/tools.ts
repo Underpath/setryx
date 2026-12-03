@@ -143,7 +143,7 @@ const exerciseFields = {
   weight: z.number().min(0).max(2000).optional().describe('Kilograms. For dumbbells: the weight of one dumbbell.'),
   tempo: text(20).optional().describe('Like 3-1-1-0.'),
   rir: text(10).optional().describe('Reps in reserve, like 2.'),
-  notes: text(2000).optional().describe('Form cues. Saved on the exercise (added to any it already has), so they show in every workout that uses it.'),
+  notes: text(2000).optional().describe('Form cues, in Markdown (**bold**, *italic*, lists, http(s) links). Saved on the exercise (added to any it already has), so they show in every workout that uses it.'),
   equipmentNote: text(200).optional().describe('Like “bench at 30°”.'),
 };
 const exerciseIn = z.object({
@@ -519,7 +519,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'set_exercise_cues',
     title: 'Set form cues',
-    description: 'Set your form cues for an exercise, library ones included. They replace the cues it has and show in every workout that uses it. Pass null to clear them.',
+    description: 'Set your form cues for an exercise, library ones included. They replace the cues it has and show in every workout that uses it. Markdown works: **bold**, *italic*, `code`, bulleted (- ) and numbered (1. ) lists, and http(s) links like [video](https://…); each new line shows as a line break, and HTML shows as plain text. Pass null to clear them.',
     write: true,
     destructive: true,
     idempotent: true,

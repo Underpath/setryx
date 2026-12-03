@@ -2,6 +2,7 @@ import { type FormEvent, useMemo, useState } from 'react';
 import type { Exercise, ExerciseInput, ExerciseType } from '@setryx/shared';
 import { type ExerciseFilters, useDeleteExercise, useExerciseFacets, useExerciseSearch, useSaveCues, useSaveExercise } from '../data.ts';
 import { Field, FormError, Icon, LeaveDialog, Sheet, fieldErrors, useToast } from './ui.tsx';
+import { Markdown } from './Markdown.tsx';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -113,12 +114,12 @@ export function CuesEditor({ exercise, onSaved }: { exercise: Exercise; onSaved?
         {draft === null && <button className="btn btn-quiet btn-sm" type="button" onClick={() => setDraft(cues ?? '')}>{cues ? 'Edit' : 'Add'}</button>}
       </div>
       {draft === null ? (
-        cues ? <p className="cues-text">{cues}</p> : <p className="small muted">None yet. They show in every workout that uses this exercise.</p>
+        cues ? <Markdown text={cues} /> : <p className="small muted">None yet. They show in every workout that uses this exercise.</p>
       ) : (
         <>
           <label className="visually-hidden" htmlFor={id}>Your form cues</label>
           <textarea id={id} className="input" rows={4} maxLength={2000} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
-          <p className="hint">Shown in every workout that uses this exercise.</p>
+          <p className="hint">Shown in every workout that uses this exercise. Markdown works: **bold**, *italic*, lists and links.</p>
           <FormError error={save.error} />
           <div className="save-row">
             <button className="btn btn-primary" type="button" onClick={done} disabled={save.isPending}>Save cues</button>

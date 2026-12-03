@@ -202,7 +202,7 @@ export function ExerciseStepSheet({
           <div className="field">
             <label htmlFor="step-notes">Form cues</label>
             <textarea id="step-notes" className="input" rows={3} maxLength={2000} value={f.notes} onChange={(e) => set({ notes: e.target.value })} aria-describedby="step-notes-hint" />
-            <div className="hint" id="step-notes-hint">Saved with the exercise, so they show in every workout that uses it.</div>
+            <div className="hint" id="step-notes-hint">Saved with the exercise, so they show in every workout that uses it. Markdown works: **bold**, *italic*, lists and links.</div>
           </div>
           {/* Both always shown, so nothing moves when the first change is made. Destructive actions go on the right. */}
           <div className="save-row">

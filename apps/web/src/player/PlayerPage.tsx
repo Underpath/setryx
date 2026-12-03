@@ -24,6 +24,7 @@ import { ExercisePhotos } from '../components/exercises.tsx';
 import { formatMinutes, useRoutines, useWorkout } from '../data.ts';
 import { pendingRuns, useOutbox } from '../sync/outbox.ts';
 import { FormError, Icon, Sheet, useToast } from '../components/ui.tsx';
+import { Markdown } from '../components/Markdown.tsx';
 import { useAllowNextNavigation } from '../components/backGuard.tsx';
 import { duration, timer, uid, useMediaQuery } from '../util.ts';
 import { addFinished, announce, clearActive, discardActive, loadActive } from './storage.ts';
@@ -496,7 +497,7 @@ function CuesBlock({ step, exercise, compact }: { step: Extract<FlatStep, { kind
           <b>Works:</b> {[...exercise.primaryMuscles, ...(exercise.secondaryMuscles ?? [])].map((m) => m[0]!.toUpperCase() + m.slice(1)).join(', ')}
         </p>
       )}
-      {cues && <p className="cues-text">{cues}</p>}
+      {cues && <Markdown text={cues} />}
       {!compact && equipment && <p className="small"><b>Equipment:</b> {equipment}</p>}
       {!compact && exercise && exercise.instructions.length > 0 && (
         <ol className="instructions">{exercise.instructions.map((s, i) => <li key={i}>{s}</li>)}</ol>

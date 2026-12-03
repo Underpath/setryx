@@ -4,7 +4,7 @@ A self-hosted workout tracker for one household or a group of friends. It runs a
 
 What it does:
 
-- **Workouts:** build them from a library of 876 exercises plus your own, with sets, reps, weights, timed holds, rests and supersets.
+- **Workouts:** build them from a library of 876 exercises plus your own, with sets, reps, weights, timed holds, rests and supersets. Your form cues for an exercise show in every workout that uses it, and can use a little Markdown: **bold**, *italic*, lists and links.
 - **Player:** a full-screen guide through the workout, with timers, sounds and voice cues. It keeps the screen on and picks up where you left off after a reload.
 - **Review:** check what you did after each workout. Setryx suggests new targets and updates the workout if you agree.
 - **Offline:** finish a workout with no connection; it uploads when the server is reachable again.
