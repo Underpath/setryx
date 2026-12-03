@@ -382,7 +382,6 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
 
       {sheet === 'cues' && step.kind === 'exercise' && (
         <Sheet title={ex(step)?.name ?? 'Exercise'} onClose={closeInfo}>
-          {pausedForInfo.current && <p className="small muted">Paused while you read. It resumes with a countdown when you close this.</p>}
           <CuesBlock step={step} exercise={ex(step)} />
         </Sheet>
       )}
@@ -497,11 +496,19 @@ function CuesBlock({ step, exercise, compact }: { step: Extract<FlatStep, { kind
           <b>Works:</b> {[...exercise.primaryMuscles, ...(exercise.secondaryMuscles ?? [])].map((m) => m[0]!.toUpperCase() + m.slice(1)).join(', ')}
         </p>
       )}
-      {cues && <Markdown text={cues} />}
       {!compact && equipment && <p className="small"><b>Equipment:</b> {equipment}</p>}
       {!compact && exercise && exercise.instructions.length > 0 && (
-        <ol className="instructions">{exercise.instructions.map((s, i) => <li key={i}>{s}</li>)}</ol>
+        <section className="ex-section">
+          <h3 className="h3">How to do it</h3>
+          <ol className="instructions">{exercise.instructions.map((s, i) => <li key={i}>{s}</li>)}</ol>
+        </section>
       )}
+      {cues && (compact ? <Markdown text={cues} /> : (
+        <section className="ex-section">
+          <h3 className="h3">Your form cues</h3>
+          <Markdown text={cues} />
+        </section>
+      ))}
       {!compact && !cues && !equipment && !exercise?.instructions.length && !exercise?.images?.length && <p className="muted">No details for this exercise.</p>}
     </div>
   );

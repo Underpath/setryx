@@ -18,6 +18,11 @@ test('a full workout: setup, play, review, save, stats', async ({ page }) => {
 
   // ── A workout: 15 s plank, 5 s rest, bench press 10 × 8 kg ──
   const step = (over: object) => ({ kind: 'exercise', id: crypto.randomUUID(), tempo: null, rir: null, notes: null, equipmentNote: null, ...over });
+  const cued = await page.request.put('/api/v1/exercises/lib:Plank/cues', {
+    headers: { origin: new URL(page.url()).origin },
+    data: { cues: 'Squeeze your glutes.' },
+  });
+  expect(cued.status()).toBe(200);
   const created = await page.request.post('/api/v1/workouts', {
     headers: { origin: new URL(page.url()).origin },
     data: {
@@ -45,7 +50,7 @@ test('a full workout: setup, play, review, save, stats', async ({ page }) => {
   // ── The info sheet pauses a timed exercise ──
   await page.getByRole('button', { name: 'Exercise details' }).click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByText('Paused while you read')).toBeVisible();
+  await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['How to do it', 'Your form cues']);
   const heldAt = await big.textContent();
   await page.waitForTimeout(2_500);
   expect(await big.textContent()).toBe(heldAt);

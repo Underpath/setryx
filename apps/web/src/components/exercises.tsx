@@ -108,7 +108,7 @@ export function CuesEditor({ exercise, onSaved }: { exercise: Exercise; onSaved?
       },
     );
   return (
-    <div className="cues-editor">
+    <section className="cues-editor ex-section">
       <div className="cues-head">
         <h3 className="h3">Your form cues</h3>
         {draft === null && <button className="btn btn-quiet btn-sm" type="button" onClick={() => setDraft(cues ?? '')}>{cues ? 'Edit' : 'Add'}</button>}
@@ -127,7 +127,7 @@ export function CuesEditor({ exercise, onSaved }: { exercise: Exercise; onSaved?
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -137,12 +137,15 @@ export function ExerciseDetailSheet({ exercise, onClose, onEdit, onDuplicate, ac
       {exerciseMeta(exercise) && <p className="muted">{exerciseMeta(exercise)}</p>}
       {exercise.secondaryMuscles.length > 0 && <p className="small muted">Also works: {exercise.secondaryMuscles.map(cap).join(', ')}</p>}
       <ExercisePhotos images={exercise.images} name={exercise.name} />
+      <section className="ex-section">
+        <h3 className="h3">How to do it</h3>
+        {exercise.instructions.length > 0 ? (
+          <ol className="instructions">{exercise.instructions.map((s, i) => <li key={i}>{s}</li>)}</ol>
+        ) : (
+          <p className="small muted">No instructions yet.</p>
+        )}
+      </section>
       <CuesEditor exercise={exercise} onSaved={onCuesSaved} />
-      {exercise.instructions.length > 0 ? (
-        <ol className="instructions">{exercise.instructions.map((s, i) => <li key={i}>{s}</li>)}</ol>
-      ) : (
-        <p className="small muted">No instructions yet.</p>
-      )}
       <div className="sheet-actions">
         {action && <button className="btn btn-primary" type="button" onClick={action.onClick}>{action.label}</button>}
         {exercise.isCustom && onEdit && <button className="btn btn-primary" type="button" onClick={onEdit}>Edit exercise</button>}
