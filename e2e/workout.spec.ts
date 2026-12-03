@@ -38,8 +38,14 @@ test('a full workout: setup, play, review, save, stats', async ({ page }) => {
   expect(created.status()).toBe(201);
   const workoutId = (await created.json()).workout.id as string;
 
-  // ── Start it from Today ──
+  // ── Clicking it in Today opens the editor, with the navigation bar ──
   await page.reload();
+  await page.locator('.row-link').filter({ hasText: 'E2E Session' }).click();
+  await expect(page).toHaveURL(new RegExp(`/workouts/${workoutId}$`));
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+
+  // ── Start it from Today ──
   await page.getByRole('link', { name: 'Start E2E Session' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Session' })).toBeVisible();
   await page.getByRole('button', { name: 'Start workout' }).click();

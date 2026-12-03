@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   type BlockStep,
   type Exercise,
@@ -53,6 +53,8 @@ export function WorkoutEditorPage() {
   const { id } = useParams();
   const isNew = !id;
   const navigate = useNavigate();
+  // Back returns to Today when the workout was opened from there.
+  const fromToday = useLocation().state?.from === '/';
   const toast = useToast();
   const loaded = useWorkout(id);
   const save = useSaveWorkout();
@@ -193,10 +195,10 @@ export function WorkoutEditorPage() {
   if (id && loaded.isPending) return <div className="center-load">Loading workout…</div>;
   if (id && loaded.isError) {
     return (
-      <main className="editor">
+      <div className="editor">
         <FormError error={loaded.error} />
         <Link className="btn btn-quiet" to="/workouts">Back to workouts</Link>
-      </main>
+      </div>
     );
   }
 
@@ -204,9 +206,9 @@ export function WorkoutEditorPage() {
   const editingSuperset = editing?.kind === 'superset' ? draft.items.find((i) => i.id === editing.id) : undefined;
 
   return (
-    <main className="editor">
+    <div className="editor">
       <header className="topbar editor-bar">
-        <button className="icon-btn" type="button" aria-label="Back to workouts" onClick={() => navigate('/workouts')}><Icon name="back" /></button>
+        <button className="icon-btn" type="button" aria-label={fromToday ? 'Back to Today' : 'Back to workouts'} onClick={() => navigate(fromToday ? '/' : '/workouts')}><Icon name="back" /></button>
         <h1 className="h2">
           {draft.name || (isNew ? 'New workout' : 'Workout')}
           {dirty && <span className="dirty-dot" title="Unsaved changes" aria-label="Unsaved changes" />}
@@ -386,7 +388,7 @@ export function WorkoutEditorPage() {
           onKeep={() => (leaving.reset(), setLeaving(null))}
         />
       )}
-    </main>
+    </div>
   );
 }
 

@@ -81,9 +81,7 @@ export const router = createBrowserRouter([
       { path: '/signup', element: <SignupPage /> },
       { path: '/invite/:token', element: <SignupPage /> },
       // Full-screen pages without the tab bar
-      { path: '/workouts/new', element: <WorkoutEditorPage /> },
       { path: '/workouts/import', element: <ImportPage /> },
-      { path: '/workouts/:id', element: <WorkoutEditorPage /> },
       { path: '/routines/new', element: <RoutineEditorPage /> },
       { path: '/settings/admin', element: <Navigate to="/settings/people" replace /> },
       {
@@ -103,6 +101,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Today /> },
           { path: '/workouts', element: <Workouts /> },
+          { path: '/workouts/new', element: <WorkoutEditorPage /> },
+          { path: '/workouts/:id', element: <WorkoutEditorPage /> },
           { path: '/routines', element: <Routines /> },
           { path: '/library', element: <Library /> },
           { path: '/stats', element: <Stats /> },

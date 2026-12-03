@@ -118,8 +118,10 @@ export function UpNextCard({ item, onRestart, restarting }: { item: RoutineWithS
         {head}
         <div className="upnext-main">
           <h2 className="upnext-title">
-            {e.icon && <span aria-hidden>{e.icon} </span>}
-            {e.workoutName}
+            <Link className="upnext-workout" to={`/workouts/${e.workoutId}`} state={{ from: '/' }}>
+              {e.icon && <span aria-hidden>{e.icon} </span>}
+              {e.workoutName}
+            </Link>
           </h2>
           <Link className="btn btn-primary" to={playUrl(routine.id, e)}>Start</Link>
         </div>
@@ -155,8 +157,10 @@ export function UpNextCard({ item, onRestart, restarting }: { item: RoutineWithS
         todo.map(({ entry }) => (
           <div className="upnext-main" key={entry.id}>
             <h2 className="upnext-title">
-              {entry.icon && <span aria-hidden>{entry.icon} </span>}
-              {entry.workoutName}
+              <Link className="upnext-workout" to={`/workouts/${entry.workoutId}`} state={{ from: '/' }}>
+                {entry.icon && <span aria-hidden>{entry.icon} </span>}
+                {entry.workoutName}
+              </Link>
             </h2>
             <Link className="btn btn-primary" to={playUrl(routine.id, entry)}>Start</Link>
           </div>
@@ -166,7 +170,7 @@ export function UpNextCard({ item, onRestart, restarting }: { item: RoutineWithS
         <ul className="upnext-missed">
           {status.missed.map((e) => (
             <li key={e.id}>
-              <span>Missed {WEEKDAYS[e.weekday!]}: <b>{e.workoutName}</b></span>
+              <span>Missed {WEEKDAYS[e.weekday!]}: <Link className="upnext-workout" to={`/workouts/${e.workoutId}`} state={{ from: '/' }}><b>{e.workoutName}</b></Link></span>
               <Link className="btn btn-sm" to={playUrl(routine.id, e)}>Do it now</Link>
             </li>
           ))}

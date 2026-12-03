@@ -150,7 +150,7 @@ export function TodayPage({ user }: { user: PublicUser }) {
             <ul className="rows">
               {list.map((w) => (
                 <li key={w.id} className="row-with-action">
-                  <Link className="row row-link" to={`/play/${w.id}`}>
+                  <Link className="row row-link" to={`/workouts/${w.id}`} state={{ from: '/' }}>
                     <span className="emoji" aria-hidden>{w.icon || '•'}</span>
                     <span className="main">
                       <span className="name">{w.name}</span>
