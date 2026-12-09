@@ -288,15 +288,20 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 /* Changeover: the rest before a new superset. Striped like floor tape, with the gear list up front. */
 .player.changeover .field-fill { background: repeating-linear-gradient(-45deg, var(--blue) 0 26px, #1A43B8 26px 52px); }
 .player.changeover.final .field-fill { background: repeating-linear-gradient(-45deg, var(--purple) 0 26px, #5E27B8 26px 52px); }
-.player.changeover .big { font-size: calc(min(22vh, 34vw) * var(--fit)); margin-top: 10px; }
+.player.changeover .big-slot { --size: calc(min(22vh, 34vw) * var(--fit)); margin-top: 10px; }
 .changeover-card { display: grid; gap: 12px; margin: 6px 0 16px; max-width: 34rem; width: 100%; }
 .gear { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .gear li { font: 800 clamp(1.2rem, 4.6vw, 1.7rem)/1.1 var(--display); padding: 10px 16px; border-radius: 10px; background: var(--plate-yellow); color: var(--ink); box-shadow: 0 0 0 2.5px var(--ink), 0 6px 18px rgba(0,0,0,.35); }
 .gear-none { font: 700 1.4rem/1.1 var(--display); }
 
-.tap-area { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 20px; text-align: left; width: 100%; color: inherit; min-height: 0; }
-.ex-name { font: 700 clamp(1.8rem, 6vw, 2.6rem)/1 var(--display); max-width: 18ch; }
-.big { --fit: 1; font: 800 calc(min(40vh, 58vw) * var(--fit))/0.8 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 14px 0 6px -4px; white-space: nowrap; }
+.tap-area { flex: 1; display: flex; flex-direction: column; justify-content: safe center; overflow: hidden; align-items: flex-start; padding: 12px 20px; text-align: left; width: 100%; color: inherit; min-height: 0; }
+.ex-name { font: 700 clamp(1.8rem, 6vw, 2.6rem)/1 var(--display); max-width: 18ch; overflow-wrap: anywhere; }
+.tap-area > * { flex-shrink: 0; }
+/* The numeral takes its full size when there's room, and gives up height first when a long
+   name or extra cues need it, so nothing below it is pushed off screen. */
+.big-slot { --size: calc(min(40vh, 58vw) * var(--fit)); align-self: stretch; margin: 14px 0 6px; container-type: size; }
+.tap-area > .big-slot { flex: 0 1 calc(var(--size) * .8); min-height: 3.5rem; }
+.big { display: block; font: 800 min(var(--size), 125cqh)/0.8 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-left: -4px; white-space: nowrap; }
 .big small { font: 700 2rem/1 var(--display); letter-spacing: 0; margin-left: 6px; }
 .big.paused { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
@@ -312,6 +317,7 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .p-bottom { padding: 0 16px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
 .next { border-top: 1.5px solid currentColor; padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
 .next > span:last-child { text-align: right; }
+.next-rest { display: block; font-size: .8rem; }
 .preview { display: grid; gap: 2px; font-size: .875rem; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.22); }
 .controls { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; align-items: start; }
 .ctrl-wrap { display: grid; justify-items: center; gap: 4px; font-size: .8rem; font-weight: 700; }
@@ -338,28 +344,37 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .cue-facts b { display: block; font: 700 1.5rem/1 var(--display); color: var(--chalk); }
 
 /* Tablet landscape: phase field on the left, round panel on the right */
-.t-player { flex-direction: row; display: grid; grid-template-columns: 1fr 360px; }
-.t-main { display: flex; flex-direction: column; min-width: 0; }
-.t-main .tap-area { padding: 0 40px; }
-.t-main .big { font-size: calc(min(52vh, 34vw) * var(--fit)); }
+.t-player { flex-direction: row; display: grid; grid-template-columns: 1fr 360px; grid-template-rows: minmax(0, 1fr); }
+.t-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.t-main .tap-area { padding: 16px 40px 20px; }
+.t-main .ex-name { max-width: 24ch; }
+.t-main .big-slot { --size: calc(min(52vh, 34vw) * var(--fit)); }
 .t-player .p-top { position: relative; }
 .t-player .p-top .where { flex: 0 1 auto; max-width: calc(50% - 110px); margin-right: auto; }
 /* Elapsed time and step count, centred over the phase field */
 .p-mid { position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); display: grid; justify-items: center; line-height: 1.15; font-size: .875rem; white-space: nowrap; }
 .p-mid b { font: 800 1.6rem/1 var(--display); font-variant-numeric: tabular-nums; }
-.t-panel { background: var(--rubber); color: var(--chalk); display: flex; flex-direction: column; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); gap: 14px; border-left: 1px solid rgba(255,255,255,.12); overflow-y: auto; }
+/* The panel is a stack of rubber blocks with dark gaps between them: controls pinned on top,
+   then Up next, the logged set and the form guide, which scroll. */
+.t-panel { background: var(--ink); color: var(--chalk); display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.t-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.t-section { flex-shrink: 0; background: var(--rubber); padding: 18px 20px; display: grid; gap: 12px; }
+.t-panel > .t-section { padding-top: calc(18px + env(safe-area-inset-top)); }
+.t-scroll > .t-section:last-child { flex-grow: 1; align-content: start; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 .t-h { font: 700 1.5rem/1.1 var(--display); }
-.t-panel .sub { font-size: .875rem; color: #A3ACB4; margin-top: -10px; }
+.t-panel .sub { font-size: .875rem; color: #A3ACB4; }
 .t-steps { list-style: none; }
-.t-steps li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); font-size: .95rem; }
+.t-steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 0; font-size: .95rem; }
+/* A line across the list means a rest between those exercises. */
+.t-steps li.rest { display: flex; align-items: center; padding: 2px 0; font-size: .8rem; color: #A3ACB4; }
+.t-steps li.rest::before, .t-steps li.rest::after { content: ""; height: 1px; background: rgba(255,255,255,.3); }
+.t-steps li.rest::before { width: 22px; margin-right: 10px; }
+.t-steps li.rest::after { flex: 1; margin-left: 10px; }
 .t-steps .mk { width: 12px; height: 12px; border-radius: 99px; border: 2px solid #A3ACB4; align-self: center; }
-.t-steps li.done { color: #A3ACB4; }
-.t-steps li.done .mk { background: #A3ACB4; }
-.t-steps li.now { font-weight: 700; }
-.t-steps li.now .mk { border-color: var(--chalk); background: var(--chalk); box-shadow: 0 0 0 4px rgba(238,240,236,.25); }
+.t-steps li.finish { font-weight: 700; }
+.t-steps li.finish .mk { border-radius: 2px; border-color: var(--chalk); }
 .t-steps .v { font-size: .875rem; color: #A3ACB4; }
 .t-steps .t-round { display: block; font-size: .8rem; font-weight: 400; color: #A3ACB4; }
-.t-panel .controls { margin-top: auto; }
 .t-panel .ctrl.ctrl-next svg { fill: var(--rubber); }
 
 /* Start and done screens */

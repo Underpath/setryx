@@ -167,6 +167,11 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   const warnMs = settings.warnSeconds * 1000;
   const final = timed && left <= warnMs && total > warnMs;
   const nextUp = steps[state.index + 1] ?? null;
+  const nextExerciseAt = steps.findIndex((s, i) => i > state.index && s.kind === 'exercise');
+  const nextExercise = steps[nextExerciseAt] ?? null;
+  const restBeforeIt = steps
+    .slice(state.index + 1, nextExercise ? nextExerciseAt : steps.length)
+    .reduce((sum, s) => sum + (s.kind === 'rest' ? s.durationS : 0), 0);
   const ex = (s: FlatStep | null) => (s && s.kind === 'exercise' ? state.exercises[s.exerciseId] : undefined);
   const log = correctableLog(state);
   const preview = nextBlockPreview(state);
@@ -197,13 +202,11 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   const mainContent = (
     <>
       <span className="ex-name">{title}</span>
-      <span
-        className={`big${state.paused && p.countdown === null ? ' paused' : ''}`}
-        style={{ '--fit': fit } as CSSProperties}
-        aria-live="off"
-      >
-        {numeral}
-        {unit && <small>{unit}</small>}
+      <span className="big-slot" style={{ '--fit': fit } as CSSProperties}>
+        <span className={`big${state.paused && p.countdown === null ? ' paused' : ''}`} aria-live="off">
+          {numeral}
+          {unit && <small>{unit}</small>}
+        </span>
       </span>
       {step.kind === 'exercise' ? (
         <>
@@ -354,11 +357,20 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
             {tapArea}
           </div>
           <aside className="t-panel">
-            <RoundPanel state={state} />
-            {logged}
-            {step.kind === 'exercise' && <CuesBlock step={step} exercise={ex(step)} compact />}
-            {preview && !changeover && <Preview preview={preview} />}
-            {controls}
+            <div className="t-section">{controls}</div>
+            <div className="t-scroll">
+              <section className="t-section">
+                <RoundPanel state={state} />
+                {preview && !changeover && <Preview preview={preview} />}
+              </section>
+              {logged && <div className="t-section">{logged}</div>}
+              {step.kind === 'exercise' && (ex(step)?.cues ?? step.notes) && (
+                <section className="t-section">
+                  <h2 className="t-h">Form guide</h2>
+                  <CuesBlock step={step} exercise={ex(step)} compact />
+                </section>
+              )}
+            </div>
           </aside>
         </>
       ) : (
@@ -372,7 +384,10 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
             {!logged && step.kind === 'exercise' && (
               <div className="next">
                 <span>Next</span>
-                <span>{nextUp ? <NextSummary step={nextUp} name={ex(nextUp)?.name} /> : 'That’s the last one'}</span>
+                <span>
+                  {restBeforeIt > 0 && <span className="next-rest">Rest {restBeforeIt} s</span>}
+                  {nextExercise ? <NextSummary step={nextExercise} name={ex(nextExercise)?.name} /> : <b>Finish</b>}
+                </span>
               </div>
             )}
             {controls}
@@ -464,7 +479,7 @@ function NextSummary({ step, name }: { step: FlatStep; name?: string }) {
 
 /** On a rest: the next exercise, big enough to read from the bench. */
 function NextLine({ step, name }: { step: FlatStep | null; name?: string }) {
-  if (!step) return <span className="next-line">That’s the last one.</span>;
+  if (!step) return <span className="next-line">Next: <b>Finish</b></span>;
   if (step.kind === 'exercise') {
     return (
       <>
@@ -563,35 +578,47 @@ function Preview({ preview }: { preview: { label: string; items: string[] } }) {
   );
 }
 
-/** How many steps the tablet side panel lists: the current one and what follows. */
-const UP_NEXT = 8;
+/** How many exercises (counting Finish) the tablet side panel lists under Up next. */
+const UP_NEXT = 5;
 
-/** Tablet side panel: the current step and the ones coming up, across the whole workout. */
+/** Tablet side panel: the exercises that follow, with a line wherever there's a rest, ending with Finish. */
 function RoundPanel({ state }: { state: PlayerState }) {
-  const steps = stepsOf(state);
-  const list = steps.map((s, i) => ({ s, i })).slice(state.index, state.index + UP_NEXT);
-  const more = steps.length - (state.index + list.length);
+  const after = stepsOf(state).slice(state.index + 1);
+  const list: FlatStep[] = [];
+  let shown = 0;
+  for (const s of after) {
+    if (shown === UP_NEXT) break;
+    list.push(s);
+    if (s.kind === 'exercise') shown++;
+  }
+  const more = after.slice(list.length).filter((s) => s.kind === 'exercise').length;
   return (
     <>
       <h2 className="t-h">Up next</h2>
       <ul className="t-steps">
-        {list.map(({ s, i }) => {
-          const name = s.kind === 'rest' ? (s.label ?? 'Rest') : (state.exercises[s.exerciseId]?.name ?? 'Exercise');
-          const v = s.kind === 'rest' ? `${s.durationS} s` : `${s.targetType === 'reps' ? s.targetReps : s.targetDurationS + ' s'}${s.targetWeight != null ? ` × ${s.targetWeight} kg` : ''}`;
+        {list.map((s, k) => {
+          const key = state.index + 1 + k;
+          if (s.kind === 'rest') return <li key={key} className="rest">{s.label ?? 'Rest'} {s.durationS} s</li>;
+          const v = `${s.targetType === 'reps' ? s.targetReps : s.targetDurationS + ' s'}${s.targetWeight != null ? ` × ${s.targetWeight} kg` : ''}`;
           return (
-            <li key={i} className={i === state.index ? 'now' : ''}>
+            <li key={key}>
               <span className="mk" />
               <span>
-                {name}
+                {state.exercises[s.exerciseId]?.name ?? 'Exercise'}
                 {s.superset && <span className="t-round">{s.superset.label ? `${s.superset.label}, ` : ''}round {s.superset.round} of {s.superset.rounds}</span>}
               </span>
               <span className="v">{v}</span>
             </li>
           );
         })}
+        {shown < UP_NEXT && (
+          <li className="finish">
+            <span className="mk" />
+            <span>Finish</span>
+          </li>
+        )}
       </ul>
-      {more > 0 && <div className="sub">and {more} more {more === 1 ? 'step' : 'steps'}</div>}
-      {list.length === 1 && <div className="sub">That’s the last one</div>}
+      {more > 0 && <div className="sub">and {more} more {more === 1 ? 'exercise' : 'exercises'}</div>}
     </>
   );
 }
