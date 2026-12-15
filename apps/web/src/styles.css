@@ -279,9 +279,13 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .wake svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; }
 .wake-off { opacity: .7; border-style: dashed; }
 .progress { margin: 12px 16px 0; display: flex; gap: 8px; }
-.progress .seg { position: relative; flex-basis: 0; min-width: 6px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; }
+.progress .seg { display: block; padding: 0; border: 0; position: relative; flex-basis: 0; min-width: 6px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; }
 .progress .seg-superset { height: 9px; margin-top: -2px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
-.progress i { display: block; height: 100%; background: currentColor; transition: width .3s; }
+.progress .cells { display: flex; height: 100%; }
+.progress i { flex: 1; height: 100%; transition: background-color .3s; }
+/* Done is plain chalk, to-do is the faint track, and the exercise you're on is striped white. */
+.progress i.done { background: var(--chalk); }
+.progress i.cur { background: repeating-linear-gradient(-45deg, #fff 0 2.5px, rgba(255,255,255,.38) 2.5px 5px); }
 /* Round boundaries inside a superset */
 .progress .seg b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: rgba(0,0,0,.6); }
 
@@ -487,6 +491,9 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .r-entry.dragging { opacity: .6; }
 .r-pos { font: 800 1.2rem/1 var(--display); color: var(--muted); width: 1.6em; text-align: right; flex: none; }
 .r-name { flex: 1; font-weight: 700; min-width: 0; padding: 0 6px; }
+.r-link { color: inherit; text-decoration: none; display: block; padding: 14px 0; }
+.r-link:hover { color: var(--blue-text); }
+.wp-chip .r-link { padding: 0; display: inline; }
 .r-name.gone, .wp-chip.gone { color: var(--muted); text-decoration: line-through; }
 .r-day { width: auto; min-height: 40px; padding: 4px 10px; }
 .week-plan { list-style: none; }

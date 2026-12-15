@@ -54,7 +54,9 @@ export function WorkoutEditorPage() {
   const isNew = !id;
   const navigate = useNavigate();
   // Back returns to Today when the workout was opened from there.
-  const fromToday = useLocation().state?.from === '/';
+  // Where the back button goes: Today, a routine, or the workouts list.
+  const from: unknown = useLocation().state?.from;
+  const back = from === '/' ? { to: '/', label: 'Back to Today' } : typeof from === 'string' && /^\/routines\/[\w-]+$/.test(from) ? { to: from, label: 'Back to routine' } : { to: '/workouts', label: 'Back to workouts' };
   const toast = useToast();
   const loaded = useWorkout(id);
   const save = useSaveWorkout();
@@ -137,7 +139,7 @@ export function WorkoutEditorPage() {
     }
     const step = newExerciseStep(e);
     if (editing.mode === 'sets') {
-      const ss: Superset = { kind: 'superset', id: uid(), label: e.name, rounds: 3, items: [step, { kind: 'rest', id: uid(), durationS: 60, label: null }] };
+      const ss: Superset = { kind: 'superset', id: uid(), label: e.name, rounds: 1, items: [step, { kind: 'rest', id: uid(), durationS: 60, label: null }] };
       setItems((items) => [...items, ss]);
       setEditing({ kind: 'exercise', path: { blockId: ss.id, stepId: step.id }, isNew: true });
       return;
@@ -208,7 +210,7 @@ export function WorkoutEditorPage() {
   return (
     <div className="editor">
       <header className="topbar editor-bar">
-        <button className="icon-btn" type="button" aria-label={fromToday ? 'Back to Today' : 'Back to workouts'} onClick={() => navigate(fromToday ? '/' : '/workouts')}><Icon name="back" /></button>
+        <button className="icon-btn" type="button" aria-label={back.label} onClick={() => navigate(back.to)}><Icon name="back" /></button>
         <h1 className="h2">
           {draft.name || (isNew ? 'New workout' : 'Workout')}
           {dirty && <span className="dirty-dot" title="Unsaved changes" aria-label="Unsaved changes" />}
@@ -237,18 +239,7 @@ export function WorkoutEditorPage() {
 
       <div className="add-row">
         <button className="btn btn-quiet btn-sm" type="button" onClick={() => setEditing({ kind: 'pick', mode: 'add', blockId: null })}>Add exercise</button>
-        <button className="btn btn-quiet btn-sm" type="button" onClick={() => setEditing({ kind: 'pick', mode: 'sets', blockId: null })}>Add as sets</button>
-        <button
-          className="btn btn-quiet btn-sm"
-          type="button"
-          onClick={() => {
-            const ss: Superset = { kind: 'superset', id: uid(), label: '', rounds: 3, items: [] };
-            setItems((items) => [...items, ss]);
-            setEditing({ kind: 'superset', id: ss.id, isNew: true });
-          }}
-        >
-          Add superset
-        </button>
+        <button className="btn btn-quiet btn-sm" type="button" onClick={() => setEditing({ kind: 'pick', mode: 'sets', blockId: null })}>Add set</button>
         <button
           className="btn btn-quiet btn-sm"
           type="button"
@@ -266,8 +257,8 @@ export function WorkoutEditorPage() {
 
       {draft.items.length === 0 ? (
         <section className="empty">
-          <h2 className="h2">Start with an exercise</h2>
-          <p className="muted">“Add as sets” makes the usual pattern in one go: an exercise and a rest, repeated for 3 rounds.</p>
+          <h2 className="h2">Start with a set</h2>
+          <p className="muted">“Add set” picks an exercise and adds one set of it, with a rest after. Tap the block to change how many rounds.</p>
         </section>
       ) : (
         <div className="blocks" ref={(el) => void (topSort.ref.current = el)}>
@@ -427,12 +418,12 @@ function SupersetBlock({
 }) {
   const sort = useSortable(onReorder);
   return (
-    <section className="block block-superset" data-sort-key={superset.id} aria-label={superset.label || 'Superset'}>
-      {/* The thick bar on the left is the handle: press and drag to move the superset. */}
-      <span className="block-bar" title="Hold and drag to move this superset" aria-hidden {...handle} />
+    <section className="block block-superset" data-sort-key={superset.id} aria-label={superset.label || 'Sets'}>
+      {/* The thick bar on the left is the handle: press and drag to move the sets. */}
+      <span className="block-bar" title="Hold and drag to move these sets" aria-hidden {...handle} />
       <div className="block-head">
         <button className="block-title" type="button" onClick={onEdit}>
-          <span className="name">{superset.label || 'Superset'}</span>
+          <span className="name">{superset.label || 'Sets'}</span>
           <span className="rounds">{superset.rounds} round{superset.rounds === 1 ? '' : 's'}</span>
         </button>
       </div>

@@ -135,8 +135,14 @@ export function RoutineEditorPage() {
         {i != null && <span className="grip" aria-hidden {...sort.handle(i)}><Icon name="grip" /></span>}
         {i != null && <span className="r-pos">{i + 1}</span>}
         <span className={`r-name${l ? '' : ' gone'}`}>
-          {l?.icon && <span aria-hidden>{l.icon} </span>}
-          {l?.name ?? 'Deleted workout'}
+          {l ? (
+            <Link className="r-link" to={`/workouts/${e.workoutId}`} state={{ from: isNew ? undefined : `/routines/${id}` }}>
+              {l.icon && <span aria-hidden>{l.icon} </span>}
+              {l.name}
+            </Link>
+          ) : (
+            'Deleted workout'
+          )}
         </span>
         {draft.mode === 'weekly' && e.weekday == null && (
           <select className="input r-day" aria-label="Day" value="" onChange={(ev) => setEntries((list) => list.map((x) => (x.id === e.id ? { ...x, weekday: Number(ev.target.value) } : x)))}>
@@ -199,8 +205,14 @@ export function RoutineEditorPage() {
                       const l = label(e);
                       return (
                         <span key={e.id} className={`wp-chip${l ? '' : ' gone'}`}>
-                          {l?.icon && <span aria-hidden>{l.icon}</span>}
-                          {l?.name ?? 'Deleted workout'}
+                          {l ? (
+                            <Link className="r-link" to={`/workouts/${e.workoutId}`} state={{ from: isNew ? undefined : `/routines/${id}` }}>
+                              {l.icon && <span aria-hidden>{l.icon} </span>}
+                              {l.name}
+                            </Link>
+                          ) : (
+                            'Deleted workout'
+                          )}
                           <button type="button" aria-label={`Remove ${l?.name ?? 'workout'} from ${day}`} onClick={() => setEntries((all) => all.filter((x) => x.id !== e.id))}>×</button>
                         </span>
                       );

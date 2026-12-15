@@ -24,7 +24,7 @@ export function flattenWorkout(items: WorkoutItem[]): FlatStep[] {
           steps.push({
             ...step,
             blockIndex,
-            superset: { id: item.id, label: item.label || 'Superset', round, rounds: item.rounds, position: i + 1, size: item.items.length },
+            superset: { id: item.id, label: item.label || 'Sets', round, rounds: item.rounds, position: i + 1, size: item.items.length },
           } as FlatStep);
         });
       }

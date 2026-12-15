@@ -169,6 +169,11 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   const nextUp = steps[state.index + 1] ?? null;
   const nextExerciseAt = steps.findIndex((s, i) => i > state.index && s.kind === 'exercise');
   const nextExercise = steps[nextExerciseAt] ?? null;
+  // The progress bar's highlighted cell: this exercise, or during a rest the one just finished.
+  let focusAt = state.index;
+  while (focusAt > 0 && steps[focusAt]?.kind !== 'exercise') focusAt--;
+  const exerciseTotal = steps.filter((s) => s.kind === 'exercise').length;
+  const exercisesDone = steps.slice(0, state.index).filter((s) => s.kind === 'exercise').length;
   const restBeforeIt = steps
     .slice(state.index + 1, nextExercise ? nextExerciseAt : steps.length)
     .reduce((sum, s) => sum + (s.kind === 'rest' ? s.durationS : 0), 0);
@@ -182,10 +187,12 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   const fillPct = timed && total > 0 ? Math.max(0, Math.min(100, (left / total) * 100)) : 0;
   const nextLabel = step.kind === 'rest' ? 'Skip rest' : 'Log set';
   const tapToLog = settings.tapToLog;
+  // On a paused timer a tap resumes it (through the 3-2-1); it never logs or skips. Mid-countdown it does nothing.
+  const onTap = () => (state.paused ? (p.countdown === null ? p.togglePause() : undefined) : p.next());
 
   const numeral =
     p.countdown !== null ? String(p.countdown) : step.kind === 'exercise' && step.targetType === 'reps' ? String(step.targetReps) : timer(left / 1000);
-  const unit = p.countdown !== null ? '' : step.kind === 'exercise' && step.targetType === 'reps' ? 'reps' : left >= 60_000 ? '' : 's';
+  const unit = p.countdown !== null ? '' : step.kind === 'exercise' && step.targetType === 'reps' ? 'reps' : '';
   // Timers keep one size whether they read 1:30 or 45, so the number doesn't jump when it passes a minute.
   const isTimer = p.countdown === null && !(step.kind === 'exercise' && step.targetType === 'reps');
   const fit = isTimer ? (numeral.length > 4 ? 0.5 : 0.6) : numeral.length <= 2 ? 1 : numeral.length === 3 ? 0.78 : 0.6;
@@ -227,7 +234,7 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
       ) : (
         <NextLine step={nextUp} name={ex(nextUp)?.name} />
       )}
-      {state.paused && p.countdown === null && <span className="paused-label">Paused</span>}
+      {state.paused && p.countdown === null && <span className="paused-label">Paused{tapToLog && ', tap to resume'}</span>}
     </>
   );
 
@@ -325,10 +332,12 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   );
 
   const progress = (
-    <div className="progress" role="progressbar" aria-label="Workout progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={state.index}>
+    <div className="progress" role="progressbar" aria-label="Workout progress" aria-valuemin={0} aria-valuemax={exerciseTotal} aria-valuenow={exercisesDone}>
       {progressSegments(steps).map((seg) => (
-        <span key={seg.start} className={seg.rounds ? 'seg seg-superset' : 'seg'} style={{ flexGrow: seg.count }}>
-          <i style={{ width: `${Math.max(0, Math.min(1, (state.index - seg.start) / seg.count)) * 100}%` }} />
+        <span key={seg.cells[0]} className={seg.rounds ? 'seg seg-superset' : 'seg'} style={{ flexGrow: seg.cells.length }}>
+          <span className="cells">
+            {seg.cells.map((j) => <i key={j} className={j === focusAt ? 'cur' : j < state.index ? 'done' : undefined} />)}
+          </span>
           {seg.rounds > 1 &&
             Array.from({ length: seg.rounds - 1 }, (_, k) => <b key={k} style={{ left: `${((k + 1) / seg.rounds) * 100}%` }} />)}
         </span>
@@ -337,7 +346,7 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   );
 
   const tapArea = tapToLog ? (
-    <button className="tap-area" type="button" onClick={p.next} aria-label={nextLabel}>{mainContent}</button>
+    <button className="tap-area" type="button" onClick={onTap} aria-label={state.paused ? (p.countdown === null ? 'Resume' : 'Resuming') : nextLabel}>{mainContent}</button>
   ) : (
     <div className="tap-area">{mainContent}</div>
   );
@@ -540,16 +549,18 @@ function Cue({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * The progress bar in pieces: each superset is its own piece with a tick per
- * round, and runs of plain steps between them share one.
+ * The progress bar in pieces, one cell per exercise (rests aren't drawn): each
+ * superset is its own piece with a tick per round, and runs of plain
+ * exercises between them share one. `cells` are the exercises' step indexes.
  */
-function progressSegments(steps: FlatStep[]): { start: number; count: number; rounds: number }[] {
-  const out: { start: number; count: number; rounds: number; key: string }[] = [];
+function progressSegments(steps: FlatStep[]): { cells: number[]; rounds: number }[] {
+  const out: { cells: number[]; rounds: number; key: string }[] = [];
   steps.forEach((st, i) => {
+    if (st.kind !== 'exercise') return;
     const key = st.superset ? `s${st.blockIndex}` : 'plain';
     const last = out[out.length - 1];
-    if (last && last.key === key) last.count++;
-    else out.push({ start: i, count: 1, rounds: st.superset?.rounds ?? 0, key });
+    if (last && last.key === key) last.cells.push(i);
+    else out.push({ cells: [i], rounds: st.superset?.rounds ?? 0, key });
   });
   return out;
 }

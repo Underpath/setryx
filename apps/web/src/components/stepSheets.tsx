@@ -256,12 +256,12 @@ export function SupersetSheet({ superset, isNew, onSave, onClose, ...actions }: 
     onSave({ ...superset, label: f.label.trim(), rounds: r });
   };
   return (
-    <GuardedSheet title={isNew ? 'New superset' : 'Superset'} what="superset" dirty={dirty} onApply={apply} onClose={onClose}>
+    <GuardedSheet title={isNew ? 'New sets' : 'Sets'} what="sets" dirty={dirty} onApply={apply} onClose={onClose}>
       {(submit) => (
         <form className="form" onSubmit={submit} noValidate>
           <Field label="Name" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Chest press and side delts" />
-          <NumberField label="Rounds" value={f.rounds} onChange={(v) => setF({ ...f, rounds: v })} step={1} min={1} decimals={false} error={error} hint="Every step in the superset repeats this many times." />
-          <button className="btn btn-primary btn-block" type="submit">Save superset</button>
+          <NumberField label="Rounds" value={f.rounds} onChange={(v) => setF({ ...f, rounds: v })} step={1} min={1} decimals={false} error={error} hint="Every step in here repeats this many times." />
+          <button className="btn btn-primary btn-block" type="submit">Save sets</button>
           {!isNew && <StepActionsRow {...actions} close={onClose} />}
         </form>
       )}

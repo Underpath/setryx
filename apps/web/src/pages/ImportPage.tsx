@@ -50,7 +50,7 @@ export function ImportPage() {
       </header>
 
       <p className="muted" style={{ maxWidth: '60ch' }}>
-        Pick a JSON export from your earlier tracker. Each routine becomes a workout here, with its supersets, rests, tempo, reps in reserve and weights.
+        Pick a JSON export from your earlier tracker. Each routine becomes a workout here, with its sets, rests, tempo, reps in reserve and weights.
       </p>
       <label className="btn btn-primary file-btn" style={{ marginTop: 16 }}>
         {p ? 'Pick a different file' : 'Pick a file'}

@@ -30,7 +30,7 @@ export function WorkoutsPage({ user }: { user: PublicUser }) {
                 <span className="main">
                   <span className="name">{w.name}</span>
                   <span className="meta">
-                    {w.supersetCount ? `${w.supersetCount} superset${w.supersetCount === 1 ? '' : 's'}` : `${w.blockCount} step${w.blockCount === 1 ? '' : 's'}`}, about {formatMinutes(w.estimatedS)}
+                    {`${w.blockCount} step${w.blockCount === 1 ? '' : 's'}`}, about {formatMinutes(w.estimatedS)}
                   </span>
                 </span>
               </Link>

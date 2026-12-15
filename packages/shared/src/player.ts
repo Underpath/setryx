@@ -292,7 +292,7 @@ export function equipmentChecklist(s: Pick<PlayerState, 'items' | 'exercises'>):
       const list: string[] = [];
       const seen = new Set<string>();
       for (const c of it.items) if (c.kind === 'exercise') add(list, seen, fromStep(c));
-      if (list.length) groups.push({ label: it.label || 'Superset', items: list });
+      if (list.length) groups.push({ label: it.label || 'Sets', items: list });
     }
   }
   return main.length ? [{ label: 'Main', items: main }, ...groups] : groups;
@@ -312,7 +312,7 @@ export function nextBlockPreview(s: PlayerState): { label: string; items: string
   const nextBlock = s.items.slice(step.blockIndex + 1).find((it) => it.kind !== 'rest');
   if (!nextBlock || nextBlock.kind !== 'superset') return null;
   const [group] = equipmentChecklist({ items: [nextBlock], exercises: s.exercises });
-  return { label: nextBlock.label || 'Superset', items: group?.items ?? [] };
+  return { label: nextBlock.label || 'Sets', items: group?.items ?? [] };
 }
 
 export function loggedSets(s: PlayerState): SetLog[] {
