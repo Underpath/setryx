@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setryx player: progress bar, round two</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --rubber:#1C2126; --raise:#252B31; --chalk:#EEF0EC; --green:#12783F; --blue:#1F4FD8; --muted:#A3ACB4; --rule:#333B42; --ink:#15191D;
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif; --body:"Atkinson Hyperlegible",system-ui,sans-serif;
+}
+* { box-sizing:border-box; margin:0; }
+body { background:var(--rubber); color:var(--chalk); font:16px/1.5 var(--body); padding:28px 20px 80px; }
+.wrap { max-width:1180px; margin:0 auto; }
+h1 { font:800 3rem/.95 var(--display); }
+.lede { color:var(--muted); max-width:64ch; margin-top:10px; }
+
+.stepper { position:sticky; top:0; z-index:20; margin:22px 0 30px; padding:12px 14px; background:var(--raise); border:1px solid var(--rule); border-radius:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.stepper button { font:700 .95rem var(--body); min-height:44px; padding:0 18px; border-radius:999px; border:1.5px solid var(--chalk); background:transparent; color:var(--chalk); cursor:pointer; }
+.stepper button:hover { background:rgba(255,255,255,.1); }
+.stepper button:focus-visible { outline:3px solid #8FA9FF; outline-offset:2px; }
+.stepper .now { flex:1; min-width:220px; }
+.stepper .now b { font:800 1.35rem/1 var(--display); display:block; }
+.stepper .now span { color:var(--muted); font-size:.875rem; }
+
+.opt { display:flex; flex-wrap:wrap; gap:18px 28px; align-items:flex-start; padding:0 0 34px; margin-bottom:34px; border-bottom:1px solid var(--rule); }
+.opt .txt { width:270px; flex:none; }
+.opt h2 { font:800 1.9rem/1 var(--display); }
+.opt p { color:var(--muted); font-size:.92rem; margin-top:8px; }
+.opt p.rule { color:var(--chalk); }
+.pair { display:flex; gap:20px; flex-wrap:wrap; }
+.col small { display:block; color:var(--muted); font-size:.8rem; margin:0 0 6px 4px; }
+
+.phone { width:340px; max-width:100%; border-radius:24px; overflow:hidden; border:1px solid var(--rule); color:var(--chalk); transition:background .25s; }
+.phone.work { background:var(--green); } .phone.rest { background:var(--blue); }
+.top { display:flex; align-items:center; justify-content:space-between; padding:12px 14px 0; font-weight:700; font-size:.9rem; }
+.top i { width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.14); display:grid; place-items:center; font-style:normal; font-size:.8rem; }
+.body { padding:10px 16px 18px; }
+.nm { font:800 2.1rem/.95 var(--display); margin-top:20px; }
+.big { font:800 3.8rem/.9 var(--display); margin-top:6px; }
+.sub { font-size:.85rem; opacity:.85; margin-top:4px; }
+.cap { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:.85rem; margin-top:10px; min-height:1.3em; }
+.cap b { font-weight:700; } .cap span { opacity:.85; white-space:nowrap; }
+
+/* A · Blocks */
+.a { display:flex; gap:9px; margin-top:16px; }
+.a .blk { position:relative; min-width:0; }
+.a .ln { display:grid; gap:2px; }
+.a .row { display:flex; gap:2px; }
+.a .row i { flex:1; border-radius:2px; background:rgba(255,255,255,.24); height:12px; }
+.a .ss .row i { height:5px; }
+.a .row i.done { background:var(--chalk); }
+.a .row i.cur { background:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.4); }
+.a .row i.up { background:transparent; outline:1.5px dashed #fff; outline-offset:-1.5px; }
+.a .blk.focus::before { content:""; position:absolute; left:50%; top:-9px; margin-left:-5px; border:5px solid transparent; border-top-color:#fff; border-bottom:0; }
+
+/* B · Bar + now card */
+.b .bar { height:4px; border-radius:2px; background:rgba(255,255,255,.24); overflow:hidden; margin-top:16px; }
+.b .bar i { display:block; height:100%; background:var(--chalk); transition:width .3s; }
+.b .meta { display:flex; justify-content:space-between; font-size:.8rem; margin-top:6px; opacity:.85; }
+.b .card { margin-top:12px; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.2); min-height:68px; }
+.b .card.up { background:transparent; outline:1.5px dashed rgba(255,255,255,.8); outline-offset:-1.5px; }
+.b .bd { flex:none; width:30px; height:30px; border-radius:8px; background:var(--chalk); color:var(--ink); display:grid; place-items:center; font:800 1.2rem/1 var(--display); }
+.b .items { flex:1; display:grid; gap:2px; font:800 1.15rem/1.15 var(--display); min-width:0; }
+.b .items span { opacity:.6; } .b .items span.on { opacity:1; } .b .items span.on::before { content:"▸ "; }
+.b .items span:not(.on)::before { content:"\00a0\00a0 "; }
+.b .rounds { text-align:right; font-size:.78rem; flex:none; }
+.b .dots { display:flex; gap:5px; justify-content:flex-end; margin-top:5px; }
+.b .dots i { width:11px; height:11px; border-radius:50%; border:2px solid rgba(255,255,255,.6); }
+.b .dots i.done { background:var(--chalk); border-color:var(--chalk); }
+.b .dots i.cur { background:#fff; border-color:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.35); }
+.b .then { font-size:.8rem; opacity:.85; margin-top:8px; }
+
+/* C · Chapters */
+.c { display:flex; gap:9px; margin-top:16px; }
+.c .ch { min-width:0; }
+.c .lb { font:800 .9rem/1 var(--display); letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.6; display:flex; gap:5px; align-items:center; height:18px; }
+.c .lb .bd { flex:none; min-width:15px; height:15px; padding:0 3px; border-radius:4px; background:currentColor; display:grid; place-items:center; }
+.c .lb .bd b { color:var(--green); font:800 .75rem/1 var(--display); } .phone.rest .c .lb .bd b { color:var(--blue); }
+.c .ch.done .lb { opacity:.9; } .c .ch.focus .lb { opacity:1; font-size:1rem; }
+.c .ul { display:grid; gap:2px; margin-top:5px; }
+.c .ul div { height:5px; border-radius:2px; background:rgba(255,255,255,.24); overflow:hidden; }
+.c .ul.s div { height:8px; }
+.c .ul div i { display:block; height:100%; background:var(--chalk); transition:width .3s; }
+.c .ch.focus .ul div { background:rgba(255,255,255,.4); } .c .ch.focus .ul div i { background:#fff; }
+.c .ch.up .ul div { outline:1.5px dashed #fff; outline-offset:-1.5px; background:transparent; }
+
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+@media (max-width:480px) { h1 { font-size:2.3rem; } .opt .txt { width:100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Progress bar, round two</h1>
+  <p class="lede">Rule for all three: the bar shows blocks of work, never rests. A rest is already the blue screen, so the bar only has to say where you are and what's next. A dashed outline always means "up next". Each option shows the step you pick, and the step after it, so you can see what changes.</p>
+
+  <div class="stepper">
+    <button id="prev" type="button">Back</button>
+    <button id="next" type="button">Next step</button>
+    <div class="now" aria-live="polite"><b id="nowT"></b><span id="nowS"></span></div>
+  </div>
+
+  <div id="opts"></div>
+</div>
+
+<script>
+const S = [];
+const ex = (name, g, r, R, d) => S.push({ k:'ex', name, g, r, R, d });
+const rest = (dur) => S.push({ k:'rest', dur });
+ex('Back squat','Back squat',1,2,'5 reps · 100 kg'); rest(120);
+ex('Back squat','Back squat',2,2,'5 reps · 100 kg'); rest(90);
+for (let r = 1; r <= 3; r++) {
+  ex('Dumbbell bench','Superset A',r,3,'10 reps · 24 kg');
+  ex('Chest-supported row','Superset A',r,3,'10 reps · 30 kg');
+  rest(r<3?60:90);
+}
+for (let r = 1; r <= 2; r++) {
+  ex('Lateral raise','Superset B',r,2,'15 reps · 8 kg');
+  ex('Face pull','Superset B',r,2,'15 reps · 20 kg');
+  rest(r<2?45:90);
+}
+ex('Cable curl','Cable curl',1,2,'12 reps · 20 kg'); rest(45);
+ex('Cable curl','Cable curl',2,2,'12 reps · 20 kg'); rest(45);
+ex('Plank','Plank',1,1,'45 s hold');
+
+const SHORT = {'Chest-supported row':'Row','Dumbbell bench':'Bench','Back squat':'Squat','Cable curl':'Curl','Lateral raise':'Raise','Face pull':'Pull'};
+const short = n => SHORT[n] || n;
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+
+// blocks: a single exercise done for N sets, or a superset done for N rounds
+const B=[];
+S.forEach((s,i)=>{ if(s.k!=='ex') return; let b=B[B.length-1];
+  if(!b||b.g!==s.g){ b={g:s.g,ss:s.g.startsWith('Superset'),letter:s.g.replace('Superset ',''),items:[],rounds:s.R}; B.push(b); }
+  if(!b.items.includes(s.name)) b.items.push(s.name);
+  s.b=B.length-1; s.l=b.items.indexOf(s.name); });
+const cell=(bi,r,l)=>S.findIndex(s=>s.k==='ex'&&s.b===bi&&s.r===r&&s.l===l);
+const exCount=S.filter(s=>s.k==='ex').length;
+const nDone=idx=>S.slice(0,idx).filter(s=>s.k==='ex').length;
+const exIdxs=S.map((s,i)=>s.k==='ex'?i:-1).filter(i=>i>=0);
+const bname=b=>b.ss?b.g:short(b.items[0]);
+const bnames=b=>b.ss?`${b.g} · ${b.items.map(short).join(' + ')}`:b.items[0];
+
+function focus(idx){ const isRest=S[idx].k==='rest'; const j=isRest?exIdxs.find(i=>i>idx):idx; return {j, s:S[j], isRest, b:B[S[j].b]}; }
+const st=(j,idx,f)=> j<idx?'done': (j===idx && !f.isRest)?'cur': (f.isRest&&j===f.j)?'up':'';
+
+function caption(idx,f){
+    const right=f.b.rounds>1?`${f.b.ss?'Round':'Set'} ${f.s.r} of ${f.s.R}`:'';
+  return `<div class="cap"><b>${f.isRest?'Up next · '+bname(f.b):bnames(f.b)}</b><span>${right}</span></div>`;
+}
+
+function A(idx){ const f=focus(idx);
+  const blks=B.map((b,bi)=>{ let rows='';
+    b.items.forEach((_,l)=>{ rows+=`<div class="row">`; for(let r=1;r<=b.rounds;r++){ const j=cell(bi,r,l); rows+=`<i class="${st(j,idx,f)}"></i>`; } rows+=`</div>`; });
+    return `<div class="blk${b.ss?' ss':''}${bi===f.s.b?' focus':''}" style="flex:${b.rounds} 1 0"><div class="ln">${rows}</div></div>`; }).join('');
+  return `<div class="a">${blks}</div>${caption(idx,f)}`; }
+
+function Bv(idx){ const f=focus(idx), b=f.b;
+  const items=b.items.map((n,l)=>`<span class="${l===f.s.l?'on':''}">${b.ss?short(n):n}</span>`).join('');
+  let dots=''; for(let r=1;r<=b.rounds;r++){ const last=cell(S[f.j].b,r,b.items.length-1); dots+=`<i class="${last<idx?'done':(r===f.s.r&&!f.isRest)?'cur':''}"></i>`; }
+  const nb=B[S[f.j].b+1];
+  return `<div class="bar"><i style="width:${nDone(idx)/exCount*100}%"></i></div><div class="meta"><span>${f.isRest?'Resting':'Now'}</span><span>${nDone(idx)} of ${exCount} done</span></div>
+  <div class="card${f.isRest?' up':''}">${b.ss?`<span class="bd">${b.letter}</span>`:''}<div class="items">${items}</div>
+  ${b.rounds>1?`<div class="rounds">${b.ss?'Round':'Set'} ${f.s.r} of ${b.rounds}<div class="dots">${dots}</div></div>`:''}</div>
+  <div class="then">${nb?`Then ${bname(nb)}`:'Last exercise'}</div>`; }
+
+function C(idx){ const f=focus(idx);
+  const chs=B.map((b,bi)=>{ const cls=bi<f.s.b?'done':bi===f.s.b?(f.isRest?'focus up':'focus'):'';
+    const total=b.items.length*b.rounds; let uls='';
+    b.items.forEach((_,l)=>{ let d=0; for(let r=1;r<=b.rounds;r++) if(cell(bi,r,l)<idx) d++; uls+=`<div><i style="width:${d/b.rounds*100}%"></i></div>`; });
+    const label=b.ss?`<span class="bd"><b>${b.letter}</b></span>`:short(b.items[0]);
+    return `<div class="ch ${cls}" style="flex:${b.rounds} 1 0"><div class="lb">${label}</div><div class="ul${b.ss?'':' s'}">${uls}</div></div>`; }).join('');
+  return `<div class="c">${chs}</div>${caption(idx,f)}`; }
+
+const OPTS=[
+  {t:'A. Blocks', p:'One cell per set. A single exercise is a full-height bar, a superset is a split bar, because you do the two in parallel. Rests are not drawn.', r:'Reads as shape: thick bar is one exercise, split bar is a superset. A caret marks where you are.', f:A},
+  {t:'B. Plain bar, smart card', p:'The bar is only "how far through" and never changes shape. What is happening now lives in one card under it: the exercises in this block, the one you are on, the round.', r:'Least to look at. A superset is simply a card with two names and a letter.', f:Bv},
+  {t:'C. Chapters', p:'The bar is labelled with the names of the blocks. Supersets carry a letter badge, and the current block spells out its two exercises.', r:'Reads as words, not shapes. Needs short exercise names.', f:C},
+];
+
+function phone(f,idx){ const s=S[idx];
+  const title=s.k==='ex'?s.name:'Rest', big=s.k==='ex'?s.d.split(' · ')[0]:mmss(s.dur);
+  const sub=s.k==='ex'?s.d.split(' · ').slice(1).join(' · '):'Skip rest when you are ready';
+  return `<div class="phone ${s.k==='rest'?'rest':'work'}"><div class="top"><i>✕</i><span>24:10</span><i>❚❚</i></div><div class="body"><div class="${f===Bv?'b':''}">${f(idx)}</div><div class="nm">${title}</div><div class="big">${big}</div><div class="sub">${sub}</div></div></div>`; }
+
+const opts=document.getElementById('opts');
+let idx=11;
+function draw(){
+  opts.innerHTML=OPTS.map(o=>`<section class="opt"><div class="txt"><h2>${o.t}</h2><p>${o.p}</p><p class="rule">${o.r}</p></div><div class="pair"><div class="col"><small>Step ${idx+1}</small>${phone(o.f,idx)}</div><div class="col"><small>Step ${Math.min(idx+2,S.length)}</small>${phone(o.f,Math.min(idx+1,S.length-1))}</div></div></section>`).join('');
+  const s=S[idx];
+  document.getElementById('nowT').textContent = s.k==='ex' ? s.name+(s.R>1?` · ${s.r}/${s.R}`:'') : `Rest ${mmss(s.dur)}`;
+  document.getElementById('nowS').textContent = `Step ${idx+1} of ${S.length}`;
+}
+document.getElementById('next').onclick=()=>{ idx=Math.min(S.length-2,idx+1); draw(); };
+document.getElementById('prev').onclick=()=>{ idx=Math.max(0,idx-1); draw(); };
+addEventListener('keydown',e=>{ if(e.key==='ArrowRight') document.getElementById('next').click(); if(e.key==='ArrowLeft') document.getElementById('prev').click(); });
+draw();
+</script>
+</body>
+</html>
