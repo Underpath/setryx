@@ -138,9 +138,10 @@ export function ExerciseStepSheet({
     if (Object.keys(errs).length) return;
     const cues = f.notes.trim() || null;
     if (exercise && cues !== (exercise.cues ?? null)) {
-      saveCues.mutate(
-        { id: exercise.id, cues },
-        { onSuccess: ({ exercise: saved }) => onCuesSaved?.(saved), onError: (err) => toast(`Form cues weren’t saved: ${err.message}`) },
+      // mutateAsync, not mutate's callbacks: onSave closes this sheet, and callbacks passed to mutate() are dropped once it unmounts.
+      saveCues.mutateAsync({ id: exercise.id, cues }).then(
+        ({ exercise: saved }) => onCuesSaved?.(saved),
+        (err: Error) => toast(`Form cues weren’t saved: ${err.message}`),
       );
     }
     onSave({
