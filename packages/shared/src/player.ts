@@ -182,7 +182,11 @@ export function next(s: PlayerState, now: number): { state: PlayerState; events:
 
 export function back(s: PlayerState, now: number): PlayerState {
   if (s.phase !== 'running' || s.index === 0) return s;
-  return enter(s, s.index - 1, now);
+  // Redoing a timed exercise counts the seconds done this time, not the shortened time from skipping it before.
+  const at = s.index - 1;
+  const log = s.logs[at];
+  const redone = log && log.actualDurationS != null ? { ...s, logs: { ...s.logs, [at]: { ...log, actualDurationS: null } } } : s;
+  return enter(redone, at, now);
 }
 
 export function pause(s: PlayerState, now: number): PlayerState {
@@ -360,8 +364,9 @@ export type TargetSuggestion = {
 
 /**
  * For every exercise step where what you did differs from the plan, suggests
- * new targets: the last round's actual values (per the plan). Steps you did
- * exactly as planned are left out.
+ * new targets: the last round's actual values, or the highest reps / weight if
+ * any round went over the plan. Steps done as planned and timed exercises are
+ * left out.
  */
 export function targetSuggestions(s: PlayerState): TargetSuggestion[] {
   const steps = stepsOf(s);
@@ -371,14 +376,22 @@ export function targetSuggestions(s: PlayerState): TargetSuggestion[] {
   for (const [itemId, logs] of byItem) {
     const step = steps.find((x) => x.id === itemId);
     if (!step || step.kind !== 'exercise') continue;
-    const timed = step.targetType === 'timed';
-    const actual = (l: SetLog) => ({ reps: timed ? null : l.actualReps, weight: l.actualWeight, durationS: timed ? l.actualDurationS : null });
-    const planned = { reps: timed ? null : step.targetReps, weight: step.targetWeight, durationS: timed ? step.targetDurationS : null };
+    // Timed exercises are never suggested: ending one early shouldn't shorten the plan.
+    if (step.targetType === 'timed') continue;
+    const actual = (l: SetLog) => ({ reps: l.actualReps, weight: l.actualWeight, durationS: null });
+    const planned = { reps: step.targetReps, weight: step.targetWeight, durationS: null };
     const same = (a: typeof planned, b: typeof planned) => a.reps === b.reps && a.weight === b.weight && a.durationS === b.durationS;
     const rounds = logs.map(actual);
     if (rounds.every((r) => same(r, planned))) continue;
-    const suggested = rounds[rounds.length - 1]!;
-    out.push({ itemId, exerciseId: step.exerciseId, kind: timed ? 'timed' : 'reps', planned, suggested, rounds, consistent: rounds.every((r) => same(r, suggested)) });
+    // The last round's values, except that going over the plan in any round suggests the highest one for all rounds.
+    const last = rounds[rounds.length - 1]!;
+    const higher = (pick: (r: typeof planned) => number | null) => {
+      const plan = pick(planned);
+      const vals = rounds.map(pick).filter((v): v is number => v != null);
+      return plan != null && vals.some((v) => v > plan) ? Math.max(...vals) : pick(last);
+    };
+    const suggested = { reps: higher((r) => r.reps), weight: higher((r) => r.weight), durationS: last.durationS };
+    out.push({ itemId, exerciseId: step.exerciseId, kind: 'reps', planned, suggested, rounds, consistent: rounds.every((r) => same(r, suggested)) });
   }
   return out;
 }

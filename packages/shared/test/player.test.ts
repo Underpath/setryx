@@ -162,3 +162,37 @@ test('no suggestions when everything went to plan', async () => {
   assert.equal(s.phase, 'finished');
   assert.deepEqual(targetSuggestions(s), []);
 });
+
+test('going over the plan in any round suggests the highest reps and weight for all rounds', async () => {
+  const { targetSuggestions } = await import('../src/player.ts');
+  let s = fresh();
+  s = next(s, T0).state; // press round 1
+  s = adjustLog(s, 0, { actualReps: 12, actualWeight: 10 }); // over the plan (10 × 8)
+  s = next(s, T0 + 1000).state; // rest
+  s = next(s, T0 + 2000).state; // press round 2
+  s = adjustLog(s, 2, { actualReps: 9, actualWeight: 8 }); // last round fell short
+  const sug = targetSuggestions(s);
+  assert.deepEqual(sug[0]!.suggested, { reps: 12, weight: 10, durationS: null });
+});
+
+test('timed exercises are never suggested, even when ended early', async () => {
+  const { targetSuggestions } = await import('../src/player.ts');
+  let s = fresh();
+  for (let i = 0; i < 4; i++) s = next(s, T0 + i * 1000).state;
+  s = next(s, T0 + 3000 + 5000).state; // plank skipped after 5 s
+  assert.equal(s.logs[4]!.actualDurationS, 5);
+  assert.deepEqual(targetSuggestions(s).filter((x) => x.exerciseId === 'e-plank'), []);
+});
+
+test('redoing a skipped timed exercise counts the new time, not the shortened one', () => {
+  const two: WorkoutItem[] = [
+    ex('plank', 'e-plank', { targetType: 'timed', targetReps: null, targetDurationS: 20, targetWeight: null }),
+    ex('press', 'e-press'),
+  ];
+  let s = start(createPlayer({ id: 's', userId: 'u', workoutId: 'w', workoutName: 'Two', icon: '', items: two, exercises, now: T0 - 5000 }), T0);
+  s = next(s, T0 + 5000).state; // plank skipped after 5 s
+  assert.equal(s.logs[0]!.actualDurationS, 5);
+  s = back(s, T0 + 6000); // do it again
+  s = next(s, T0 + 6000 + 20_000).state; // held the full 20 s
+  assert.equal(s.logs[0]!.actualDurationS, 20);
+});
