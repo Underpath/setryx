@@ -94,4 +94,9 @@ test('a full workout: setup, play, review, save, stats', async ({ page }) => {
       return w.items.find((i: { exerciseId?: string }) => i.exerciseId === 'lib:Dumbbell_Bench_Press')?.targetReps;
     })
     .toBe(9);
+
+  // ── Settings → About shows the version ──
+  await page.goto('/settings/about');
+  await expect(page.locator('.about-version')).toHaveText(/^\d+\.\d+\.\d+$/);
+  await expect(page.getByRole('link', { name: 'Source on GitHub' })).toBeVisible();
 });

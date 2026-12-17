@@ -11,7 +11,7 @@ import { InvitesSection, UsersSection } from './AdminPage.tsx';
 import { ApiTokensSection } from './ApiTokensSection.tsx';
 import { LimitsSection } from './LimitsSection.tsx';
 
-type SectionId = 'account' | 'workouts' | 'general' | 'data' | 'api' | 'people' | 'photos' | 'limits' | 'backups';
+type SectionId = 'account' | 'workouts' | 'general' | 'data' | 'api' | 'people' | 'photos' | 'limits' | 'backups' | 'about';
 const SECTIONS: { id: SectionId; label: string; hint: string; admin?: boolean }[] = [
   { id: 'account', label: 'Account', hint: 'Name and password' },
   { id: 'workouts', label: 'During workouts', hint: 'Tapping, screen, sounds, warning' },
@@ -22,6 +22,7 @@ const SECTIONS: { id: SectionId; label: string; hint: string; admin?: boolean }[
   { id: 'photos', label: 'Exercise photos', hint: 'Allow, download or remove', admin: true },
   { id: 'limits', label: 'Limits', hint: 'Sign-ins, API, storage', admin: true },
   { id: 'backups', label: 'Backups', hint: 'Database copies for your volume backups', admin: true },
+  { id: 'about', label: 'About', hint: `Version ${__APP_VERSION__}` },
 ];
 const WIDE = '(min-width: 760px)';
 
@@ -123,9 +124,32 @@ export function SettingsSection() {
       return user.role === 'admin' ? <LimitsSection /> : null;
     case 'backups':
       return user.role === 'admin' ? <BackupsSection /> : null;
+    case 'about':
+      return <AboutSection />;
     default:
       return null;
   }
+}
+
+const REPO = 'https://github.com/Underpath/setryx';
+
+function AboutSection() {
+  const built = __APP_BUILT__ ? new Date(__APP_BUILT__) : null;
+  return (
+    <section className="about">
+      <div className="about-version">{__APP_VERSION__}</div>
+      <p className="muted">Setryx, a self-hosted workout tracker.</p>
+      <dl className="facts">
+        {__APP_COMMIT__ && (<><dt>Build</dt><dd>{__APP_COMMIT__}</dd></>)}
+        {built && !Number.isNaN(built.getTime()) && (<><dt>Released</dt><dd>{built.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</dd></>)}
+        <dt>Licence</dt><dd>MIT</dd>
+      </dl>
+      <div className="about-links">
+        <a className="btn btn-quiet" href={`${REPO}/blob/main/THIRD_PARTY_LICENSES.md`} target="_blank" rel="noopener noreferrer">Third-party licences</a>
+        <a className="btn btn-quiet" href={REPO} target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+      </div>
+    </section>
+  );
 }
 
 type BackupState = { settings: BackupSettings; defaultDir: string; files: BackupFile[] };

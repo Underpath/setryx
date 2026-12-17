@@ -184,7 +184,7 @@ npm run dev
 
 The API runs on :38471 and Vite on :5173 (it proxies `/api`). Other commands: `npm test` runs the shared logic and API tests, `npm run typecheck` checks types, and `npm run build` builds the web app into `apps/web/dist`, which the server serves.
 
-Every push to `main` runs the tests and publishes `ghcr.io/underpath/setryx:latest` (see `.github/workflows/docker.yml`). A tag like `v1.0.0` also publishes `1.0.0`, `1.0` and `1`, and pull requests are tested and built without publishing.
+Every push to `main` runs the tests and publishes `ghcr.io/underpath/setryx:latest` (see `.github/workflows/docker.yml`). Each of those pushes also bumps the patch version in `package.json` (0.1.4 → 0.1.5), commits it as "Release 0.1.5 [skip ci]", tags it `v0.1.5` and publishes the image as `0.1.5`, `0.1` and `0` as well. To move to a new minor or major version, change `version` in the root `package.json` yourself in the commit: a push that already changed it is released as it is, not bumped again. The version, commit and build date show under Settings → About. Pull requests are tested and built without publishing.
 
 Layout: `apps/server` (Fastify + built-in `node:sqlite`), `apps/web` (React + Vite, installable as an app), `packages/shared` (schemas and the logic used by both: the workout player, routines and stats), `e2e` (the browser test).
 

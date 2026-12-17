@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setryx settings: where the version goes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* The app's real tokens and settings styles, so what you see is what it would be. */
+:root { --rubber:#1C2126; --chalk:#EEF0EC; --ink:#161A1D; --blue:#1F4FD8; --purple:#6B3FD4;
+  --bg:var(--chalk); --fg:var(--ink); --muted:#5E6870; --rule:#CDD2CF; --raise:#fff; --blue-text:var(--blue); --red-text:#B3261E;
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif; --body:"Atkinson Hyperlegible",system-ui,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:var(--rubber); --fg:var(--chalk); --muted:#A3ACB4; --rule:#333B42; --raise:#252B31; --blue-text:#8FA9FF; --red-text:#FF7A70; } }
+* { box-sizing:border-box; margin:0; }
+body { background:#0000; color:var(--fg); font:16px/1.5 var(--body); padding:28px 20px 80px; background:color-mix(in srgb, var(--fg) 5%, var(--bg)); }
+.wrap { max-width:1180px; margin:0 auto; }
+h1 { font:800 3rem/.95 var(--display); }
+.lede { color:var(--muted); max-width:66ch; margin-top:10px; }
+.opt { display:flex; flex-wrap:wrap; gap:18px 32px; align-items:flex-start; padding:34px 0; border-bottom:1px solid var(--rule); }
+.opt .txt { width:260px; flex:none; } .opt h2 { font:800 1.9rem/1 var(--display); }
+.opt p { color:var(--muted); font-size:.92rem; margin-top:8px; } .opt p.k { color:var(--fg); }
+.col small { display:block; color:var(--muted); font-size:.8rem; margin:0 0 6px 4px; }
+.frame { background:var(--bg); border:1px solid var(--rule); border-radius:18px; overflow:hidden; }
+.frame.wide { width:700px; max-width:100%; } .frame.phone { width:340px; max-width:100%; }
+
+/* ── copied from styles.css ── */
+.h2 { font:800 1.6rem/1.1 var(--display); }
+.topbar { display:flex; align-items:center; gap:10px; min-height:60px; padding:0 8px; }
+.icon-btn { width:44px; height:44px; border-radius:999px; display:grid; place-items:center; color:var(--fg); }
+.settings { padding:0 20px 28px; }
+.settings-body { display:grid; gap:24px; }
+.settings-tabs { display:grid; align-content:start; gap:2px; }
+.settings-tab { display:grid; gap:1px; text-align:left; padding:12px 14px; border-radius:12px; color:var(--fg); text-decoration:none; }
+.settings-tab .name { font-weight:700; }
+.settings-tab .meta { font-size:.8rem; color:var(--muted); }
+.settings-tab.active { background:color-mix(in srgb, var(--blue) 14%, transparent); box-shadow:inset 3px 0 0 var(--blue); }
+.settings-tab.signout { margin-top:14px; border-top:1px solid var(--rule); border-radius:0 0 12px 12px; padding-top:16px; }
+.settings-tab.signout .name { color:var(--red-text); }
+.settings-title { margin-bottom:10px; }
+.phone .settings-tab { border-bottom:1px solid var(--rule); border-radius:0; padding:14px 4px; }
+.phone .settings-tab.signout { border-top:0; }
+.wide .settings-body { grid-template-columns:230px 1fr; gap:30px; align-items:start; }
+
+/* ── the new bits ── */
+/* 1 · a footer line under the list */
+.ver-foot { margin:18px 14px 0; font-size:.8rem; color:var(--muted); }
+.phone .ver-foot { margin:18px 4px 0; }
+.ver-foot b { color:var(--fg); font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* 2 · an About section */
+.about-hero { font:800 4.4rem/.9 var(--display); font-variant-numeric:tabular-nums; }
+.about-sub { color:var(--muted); margin-top:6px; }
+dl.facts { margin-top:22px; display:grid; grid-template-columns:auto 1fr; gap:0; border-top:1px solid var(--rule); }
+dl.facts dt, dl.facts dd { padding:12px 0; border-bottom:1px solid var(--rule); }
+dl.facts dt { color:var(--muted); padding-right:24px; }
+dl.facts dd { font-variant-numeric:tabular-nums; }
+.btn { display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:999px; font:700 .95rem var(--body); border:1.5px solid var(--rule); color:var(--fg); background:transparent; }
+.links { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+.phone .about-hero { font-size:3.6rem; }
+
+/* 3 · a tag in the top bar */
+.topbar .tag { margin-left:auto; margin-right:8px; font-size:.8rem; font-weight:700; font-variant-numeric:tabular-nums; padding:4px 10px; border-radius:999px; border:1.5px solid var(--rule); color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Where the version goes</h1>
+  <p class="lede">Three places in Settings. All use the app's real list and type, in your light or dark theme. Wide layout on the left, phone on the right. The numbers are placeholders (0.1.4).</p>
+
+  <!-- 1 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>1. Footer line</h2>
+      <p class="k">A quiet line under Sign out. Always visible when you're in the list, nothing new to open.</p>
+      <p>Cheapest and least intrusive. Good for “which version am I on?”, but it can't hold anything else (build, date, licences).</p>
+    </div>
+    <div class="col"><small>Wide</small>
+      <div class="frame wide"><main class="settings">
+        <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">Settings</h1></header>
+        <div class="settings-body">
+          <nav class="settings-tabs">
+            <a class="settings-tab"><span class="name">Account</span><span class="meta">Name and password</span></a>
+            <a class="settings-tab active"><span class="name">During workouts</span><span class="meta">Tapping, screen, sounds, warning</span></a>
+            <a class="settings-tab"><span class="name">General</span><span class="meta">Theme and start of the week</span></a>
+            <a class="settings-tab"><span class="name">Import and export</span><span class="meta">Bring workouts in, take everything out</span></a>
+            <a class="settings-tab"><span class="name">API and AI agents</span><span class="meta">Tokens, MCP</span></a>
+            <a class="settings-tab signout"><span class="name">Sign out</span><span class="meta">Signed in as santiago</span></a>
+            <p class="ver-foot">Setryx <b>0.1.4</b></p>
+          </nav>
+          <div><h2 class="h2 settings-title">During workouts</h2><p class="muted" style="color:var(--muted)">…</p></div>
+        </div>
+      </main></div>
+    </div>
+    <div class="col"><small>Phone</small>
+      <div class="frame phone"><main class="settings">
+        <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">Settings</h1></header>
+        <nav class="settings-tabs">
+          <a class="settings-tab"><span class="name">Account</span><span class="meta">Name and password</span></a>
+          <a class="settings-tab"><span class="name">During workouts</span><span class="meta">Tapping, screen, sounds, warning</span></a>
+          <a class="settings-tab"><span class="name">General</span><span class="meta">Theme and start of the week</span></a>
+          <a class="settings-tab"><span class="name">Import and export</span><span class="meta">Bring workouts in, take everything out</span></a>
+          <a class="settings-tab"><span class="name">API and AI agents</span><span class="meta">Tokens, MCP</span></a>
+          <a class="settings-tab signout"><span class="name">Sign out</span><span class="meta">Signed in as santiago</span></a>
+          <p class="ver-foot">Setryx <b>0.1.4</b></p>
+        </nav>
+      </main></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>2. About section</h2>
+      <p class="k">A last entry in the list whose hint is the version, so you can read it without opening anything. Opening it shows the details.</p>
+      <p>Room for the commit, the build date, a link to the licences and the source. Useful when reporting a bug or checking that a redeploy took. My pick.</p>
+    </div>
+    <div class="col"><small>Wide</small>
+      <div class="frame wide"><main class="settings">
+        <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">Settings</h1></header>
+        <div class="settings-body">
+          <nav class="settings-tabs">
+            <a class="settings-tab"><span class="name">Account</span><span class="meta">Name and password</span></a>
+            <a class="settings-tab"><span class="name">During workouts</span><span class="meta">Tapping, screen, sounds, warning</span></a>
+            <a class="settings-tab"><span class="name">General</span><span class="meta">Theme and start of the week</span></a>
+            <a class="settings-tab"><span class="name">Import and export</span><span class="meta">Bring workouts in, take everything out</span></a>
+            <a class="settings-tab"><span class="name">API and AI agents</span><span class="meta">Tokens, MCP</span></a>
+            <a class="settings-tab active"><span class="name">About</span><span class="meta">Version 0.1.4</span></a>
+            <a class="settings-tab signout"><span class="name">Sign out</span><span class="meta">Signed in as santiago</span></a>
+          </nav>
+          <div>
+            <h2 class="h2 settings-title">About</h2>
+            <div class="about-hero">0.1.4</div>
+            <p class="about-sub">Setryx, a self-hosted workout tracker.</p>
+            <dl class="facts">
+              <dt>Build</dt><dd>f196d3d</dd>
+              <dt>Released</dt><dd>18 Dec 2026</dd>
+              <dt>Licence</dt><dd>MIT</dd>
+            </dl>
+            <div class="links"><span class="btn">Copy version</span><span class="btn">Third-party licences</span><span class="btn">Source on GitHub</span></div>
+          </div>
+        </div>
+      </main></div>
+    </div>
+    <div class="col"><small>Phone: list, then the section</small>
+      <div style="display:flex; gap:16px; flex-wrap:wrap">
+        <div class="frame phone"><main class="settings">
+          <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">Settings</h1></header>
+          <nav class="settings-tabs">
+            <a class="settings-tab"><span class="name">General</span><span class="meta">Theme and start of the week</span></a>
+            <a class="settings-tab"><span class="name">Import and export</span><span class="meta">Bring workouts in, take everything out</span></a>
+            <a class="settings-tab"><span class="name">API and AI agents</span><span class="meta">Tokens, MCP</span></a>
+            <a class="settings-tab"><span class="name">About</span><span class="meta">Version 0.1.4</span></a>
+            <a class="settings-tab signout"><span class="name">Sign out</span><span class="meta">Signed in as santiago</span></a>
+          </nav>
+        </main></div>
+        <div class="frame phone"><main class="settings">
+          <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">About</h1></header>
+          <div class="about-hero" style="margin-top:8px">0.1.4</div>
+          <p class="about-sub">Setryx, a self-hosted workout tracker.</p>
+          <dl class="facts">
+            <dt>Build</dt><dd>f196d3d</dd>
+            <dt>Released</dt><dd>18 Dec 2026</dd>
+            <dt>Licence</dt><dd>MIT</dd>
+          </dl>
+          <div class="links"><span class="btn">Copy version</span><span class="btn">Licences</span></div>
+        </main></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>3. Tag in the top bar</h2>
+      <p class="k">A small pill beside the “Settings” title, on the list and on every section.</p>
+      <p>Always in view, wherever you are in Settings. The cost: it's chrome on every screen for something you check rarely, and it crowds the title on small phones.</p>
+    </div>
+    <div class="col"><small>Wide</small>
+      <div class="frame wide"><main class="settings">
+        <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">Settings</h1><span class="tag">v0.1.4</span></header>
+        <div class="settings-body">
+          <nav class="settings-tabs">
+            <a class="settings-tab"><span class="name">Account</span><span class="meta">Name and password</span></a>
+            <a class="settings-tab active"><span class="name">During workouts</span><span class="meta">Tapping, screen, sounds, warning</span></a>
+            <a class="settings-tab"><span class="name">General</span><span class="meta">Theme and start of the week</span></a>
+            <a class="settings-tab"><span class="name">Import and export</span><span class="meta">Bring workouts in, take everything out</span></a>
+            <a class="settings-tab"><span class="name">API and AI agents</span><span class="meta">Tokens, MCP</span></a>
+            <a class="settings-tab signout"><span class="name">Sign out</span><span class="meta">Signed in as santiago</span></a>
+          </nav>
+          <div><h2 class="h2 settings-title">During workouts</h2><p style="color:var(--muted)">…</p></div>
+        </div>
+      </main></div>
+    </div>
+    <div class="col"><small>Phone</small>
+      <div class="frame phone"><main class="settings">
+        <header class="topbar"><span class="icon-btn">←</span><h1 class="h2">Settings</h1><span class="tag">v0.1.4</span></header>
+        <nav class="settings-tabs">
+          <a class="settings-tab"><span class="name">Account</span><span class="meta">Name and password</span></a>
+          <a class="settings-tab"><span class="name">During workouts</span><span class="meta">Tapping, screen, sounds, warning</span></a>
+          <a class="settings-tab"><span class="name">General</span><span class="meta">Theme and start of the week</span></a>
+          <a class="settings-tab"><span class="name">Import and export</span><span class="meta">Bring workouts in, take everything out</span></a>
+          <a class="settings-tab"><span class="name">API and AI agents</span><span class="meta">Tokens, MCP</span></a>
+          <a class="settings-tab signout"><span class="name">Sign out</span><span class="meta">Signed in as santiago</span></a>
+        </nav>
+      </main></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

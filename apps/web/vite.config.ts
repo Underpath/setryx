@@ -1,10 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const apiPort = process.env.PORT || '38471';
+// The version lives in the root package.json (CI bumps it on every push to main).
+// The commit and build date come from the image build; a local build leaves them empty.
+const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+    __APP_COMMIT__: JSON.stringify((process.env.APP_COMMIT ?? '').slice(0, 7)),
+    __APP_BUILT__: JSON.stringify(process.env.APP_BUILT ?? ''),
+  },
   plugins: [
     react(),
     // Installable app with an offline-capable shell. Browsers only run service

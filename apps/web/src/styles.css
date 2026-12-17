@@ -536,6 +536,15 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .settings-tab.signout .name { color: var(--red-text); }
 .settings-title { margin-bottom: 10px; }
 .settings-pane > .section:first-child, .settings-pane > .settings-title + .section { margin-top: 0; }
+/* About */
+.about-version { font: 800 4.4rem/.9 var(--display); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.about .muted { margin-top: 6px; }
+.facts { margin-top: 22px; display: grid; grid-template-columns: auto 1fr; border-top: 1px solid var(--rule); }
+.facts dt, .facts dd { padding: 12px 0; border-bottom: 1px solid var(--rule); margin: 0; }
+.facts dt { color: var(--muted); padding-right: 24px; }
+.facts dd { font-variant-numeric: tabular-nums; }
+.about-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+@media (max-width: 759px) { .about-version { font-size: 3.6rem; } }
 .select-sm { width: auto; min-height: 42px; padding: 6px 12px; }
 @media (max-width: 759px) {
   .settings-tab { border-bottom: 1px solid var(--rule); border-radius: 0; padding: 14px 4px; }

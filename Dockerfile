@@ -10,6 +10,10 @@ RUN npm ci
 COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps apps
+# Shown in Settings → About. CI passes them; a plain `docker build` leaves them empty.
+ARG APP_COMMIT=""
+ARG APP_BUILT=""
+ENV APP_COMMIT=$APP_COMMIT APP_BUILT=$APP_BUILT
 RUN npm run build
 
 # Runtime packages for the server only: the web app is already compiled into dist.
