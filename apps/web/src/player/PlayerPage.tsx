@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   type FlatStep,
@@ -128,8 +128,9 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   const wake = useWakeLock(running && awake);
   const toast = useToast();
   const wide = useMediaQuery('(min-width: 1000px) and (orientation: landscape)');
-  const [sheet, setSheet] = useState<'cues' | 'end' | null>(null);
-  const pausedForInfo = useRef(false);
+  const [sheet, setSheet] = useState<'end' | null>(null);
+  // The exercise whose details are open. The clock keeps running, so the sheet holds on to it if the step changes underneath.
+  const [infoStep, setInfoStep] = useState<Extract<FlatStep, { kind: 'exercise' }> | null>(null);
   const navigate = useNavigate();
   const { workoutId } = useParams();
 
@@ -169,9 +170,6 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
   const nextUp = steps[state.index + 1] ?? null;
   const nextExerciseAt = steps.findIndex((s, i) => i > state.index && s.kind === 'exercise');
   const nextExercise = steps[nextExerciseAt] ?? null;
-  // The progress bar's highlighted cell: this exercise, or during a rest the one just finished.
-  let focusAt = state.index;
-  while (focusAt > 0 && steps[focusAt]?.kind !== 'exercise') focusAt--;
   const exerciseTotal = steps.filter((s) => s.kind === 'exercise').length;
   const exercisesDone = steps.slice(0, state.index).filter((s) => s.kind === 'exercise').length;
   const restBeforeIt = steps
@@ -275,23 +273,6 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
     </div>
   );
 
-  // Reading the details mid-set shouldn't eat the clock: a running timed exercise pauses,
-  // and resumes (with the 3-2-1 countdown) when the sheet closes.
-  const openInfo = () => {
-    if (timed && step.kind === 'exercise' && !state.paused && p.countdown === null) {
-      pausedForInfo.current = true;
-      p.togglePause();
-    }
-    setSheet('cues');
-  };
-  const closeInfo = () => {
-    setSheet(null);
-    if (pausedForInfo.current) {
-      pausedForInfo.current = false;
-      p.togglePause();
-    }
-  };
-
   const topBar = (
     <div className="p-top">
       <button className="icon-btn" type="button" aria-label="End workout" onClick={() => setSheet('end')}><Icon name="close" /></button>
@@ -308,7 +289,7 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
         )}
       </div>
       {step.kind === 'exercise' && (
-        <button className="icon-btn" type="button" aria-label="Exercise details" onClick={openInfo}>
+        <button className="icon-btn" type="button" aria-label="Exercise details" onClick={() => setInfoStep(step)}>
           <Icon name="info" />
         </button>
       )}
@@ -336,7 +317,7 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
       {progressSegments(steps).map((seg) => (
         <span key={seg.cells[0]} className={seg.rounds ? 'seg seg-superset' : 'seg'} style={{ flexGrow: seg.cells.length }}>
           <span className="cells">
-            {seg.cells.map((j) => <i key={j} className={j === focusAt ? 'cur' : j < state.index ? 'done' : undefined} />)}
+            {seg.cells.map((j) => <i key={j} className={j === state.index ? 'cur' : j < state.index ? 'done' : undefined} />)}
           </span>
           {seg.rounds > 1 &&
             Array.from({ length: seg.rounds - 1 }, (_, k) => <b key={k} style={{ left: `${((k + 1) / seg.rounds) * 100}%` }} />)}
@@ -404,9 +385,9 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
         </>
       )}
 
-      {sheet === 'cues' && step.kind === 'exercise' && (
-        <Sheet title={ex(step)?.name ?? 'Exercise'} onClose={closeInfo}>
-          <CuesBlock step={step} exercise={ex(step)} />
+      {infoStep && (
+        <Sheet title={ex(infoStep)?.name ?? 'Exercise'} onClose={() => setInfoStep(null)}>
+          <CuesBlock step={infoStep} exercise={ex(infoStep)} />
         </Sheet>
       )}
       {sheet === 'end' && (
@@ -651,11 +632,11 @@ function StartScreen({ state, onStart }: { state: PlayerState; onStart: () => vo
         <section className="section">
           <h2 className="h3">Get your equipment ready</h2>
           <div className="checklist">
-            {groups.map((g) => (
-              <div key={g.label} className="check-group">
+            {groups.map((g, i) => (
+              <div key={i} className="check-group">
                 <div className="check-label">{g.label}</div>
                 {g.items.map((item) => {
-                  const key = `${g.label}|${item}`;
+                  const key = `${i}|${item}`;
                   return (
                     <label key={key} className="check-item">
                       <input type="checkbox" checked={!!checked[key]} onChange={(e) => setChecked({ ...checked, [key]: e.target.checked })} />

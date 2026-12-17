@@ -53,18 +53,16 @@ test('a full workout: setup, play, review, save, stats', async ({ page }) => {
   const big = page.locator('.big');
   await expect(big).toHaveText(/^1\d$/, { timeout: 8_000 }); // past the 3-2-1, counting down from 15
 
-  // ── The info sheet pauses a timed exercise ──
+  // ── The info sheet leaves a timed exercise running ──
   await page.getByRole('button', { name: 'Exercise details' }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['How to do it', 'Your form cues']);
   const heldAt = await big.textContent();
-  await page.waitForTimeout(2_500);
-  expect(await big.textContent()).toBe(heldAt);
+  await expect(big).not.toHaveText(heldAt!, { timeout: 4_000 });
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toBeHidden();
 
   // ── The plank runs out by itself, skip the rest, log the bench press ──
-  await expect(big).not.toHaveText(heldAt!, { timeout: 8_000 }); // resumed after the countdown
   // Ending the plank early would count as a shorter hold (and suggest a new target), so let it finish.
   await expect(page.locator('.ex-name')).toHaveText('Rest', { timeout: 25_000 });
   // The control bar's Next button (the tap area has the same name).

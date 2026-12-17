@@ -115,6 +115,11 @@ test('equipment checklist groups by block and skips bodyweight', () => {
   assert.deepEqual(groups, [{ label: 'Chest', items: ['Dumbbells 8 kg', 'Incline bench'] }]);
 });
 
+test('the equipment checklist follows workout order', () => {
+  const mixed: WorkoutItem[] = [items[0]!, ex('curl', 'e-press', { equipmentNote: 'Kettlebell' })];
+  assert.deepEqual(equipmentChecklist({ items: mixed, exercises }).map((g) => g.label), ['Chest', 'Main']);
+});
+
 test('next-block preview shows on the last step of the last round', () => {
   let s = fresh();
   assert.equal(nextBlockPreview(s), null);

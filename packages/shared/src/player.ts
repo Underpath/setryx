@@ -273,10 +273,9 @@ export function elapsedMs(s: PlayerState, now: number): number {
   return Math.max(0, end - s.startedAt - s.pausedTotalMs - pausedNow);
 }
 
-/** Equipment to lay out before starting, grouped by block. */
+/** Equipment to lay out before starting, grouped by block, in workout order. */
 export function equipmentChecklist(s: Pick<PlayerState, 'items' | 'exercises'>): { label: string; items: string[] }[] {
   const groups: { label: string; items: string[] }[] = [];
-  const main: string[] = [];
   const add = (list: string[], seen: Set<string>, values: string[]) => {
     for (const v of values) {
       const key = v.trim().toLowerCase();
@@ -289,17 +288,26 @@ export function equipmentChecklist(s: Pick<PlayerState, 'items' | 'exercises'>):
   };
   const fromStep = (step: { exerciseId: string; equipmentNote: string | null }) =>
     step.equipmentNote ? step.equipmentNote.split(',') : (s.exercises[step.exerciseId]?.equipment ?? []);
-  const mainSeen = new Set<string>();
+  // Exercises outside a block, back to back (rests aside), share one "Main" group where they fall.
+  let main: string[] = [];
+  let mainSeen = new Set<string>();
+  const endMain = () => {
+    if (main.length) groups.push({ label: 'Main', items: main });
+    main = [];
+    mainSeen = new Set();
+  };
   for (const it of s.items) {
     if (it.kind === 'exercise') add(main, mainSeen, fromStep(it));
     if (it.kind === 'superset') {
+      endMain();
       const list: string[] = [];
       const seen = new Set<string>();
       for (const c of it.items) if (c.kind === 'exercise') add(list, seen, fromStep(c));
       if (list.length) groups.push({ label: it.label || 'Sets', items: list });
     }
   }
-  return main.length ? [{ label: 'Main', items: main }, ...groups] : groups;
+  endMain();
+  return groups;
 }
 
 /**
