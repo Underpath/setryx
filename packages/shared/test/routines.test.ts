@@ -95,3 +95,12 @@ test('routine input: weekly needs a day on every workout', () => {
   const bad = routineInputSchema.safeParse({ name: 'Week', mode: 'weekly', entries: [{ id: 'a', workoutId: 'w' }] });
   assert.ok(!bad.success);
 });
+
+test('today follows the given time zone, not the machine’s', () => {
+  // 23:30 on Sunday in New York is already Monday in Madrid (and 04:30 Monday UTC).
+  const moment = new Date('2026-01-26T04:30:00Z');
+  assert.equal(weekdayOf(moment, 'America/New_York'), 6, 'Sunday in New York');
+  assert.equal(weekdayOf(moment, 'Europe/Madrid'), 0, 'Monday in Madrid');
+  assert.equal(startOfWeek(moment, 0, 'America/New_York').toISOString(), '2026-01-19T05:00:00.000Z', 'New York week began Monday 00:00 local');
+  assert.equal(startOfWeek(moment, 0, 'Europe/Madrid').toISOString(), '2026-01-25T23:00:00.000Z', 'Madrid week began Monday 00:00 local');
+});

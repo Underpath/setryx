@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isTimeZone } from './zone.ts';
 
 // ── Accounts ──────────────────────────────────────────────
 
@@ -29,6 +30,8 @@ export const userSettingsSchema = z.object({
   weekStart: z.number().int().min(0).max(6).default(0),
   /** Count the streak on Stats in days or weeks. */
   streakUnit: z.enum(['weeks', 'days']).default('weeks'),
+  /** Where the person is (an IANA name like "Europe/Madrid"), set by the app from the device. Lets the server and AI agents work out "today". */
+  timezone: z.string().max(64).refine((tz) => isTimeZone(tz), 'Unknown time zone.').nullable().default(null),
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 export const defaultUserSettings: UserSettings = userSettingsSchema.parse({});

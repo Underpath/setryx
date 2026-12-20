@@ -82,3 +82,12 @@ test('daily streak: runs to yesterday until today has a session', () => {
   assert.deepEqual(dailyStreak([...s, at('2026-11-26T07:00:00')], now), { current: 4, best: 4, today: true });
   assert.equal(dailyStreak([at('2026-11-20T10:00:00')], now).current, 0, 'a gap ends it');
 });
+
+test('days and weeks follow the given time zone', () => {
+  // 23:30 Sunday in New York, already 05:30 Monday in Madrid.
+  const now = new Date('2026-01-26T04:30:00Z');
+  const s = [{ startedAt: '2026-01-26T04:00:00Z', durationMs: 60_000 }]; // same evening, in the same two places
+  assert.equal(dailyStreak(s, now, 'America/New_York').today, true);
+  assert.equal(weeklyStats(s, now, 0, 2, 'America/New_York').thisWeek.start, '2026-01-19', 'still last Monday’s week in New York');
+  assert.equal(weeklyStats(s, now, 0, 2, 'Europe/Madrid').thisWeek.start, '2026-01-26', 'a new week in Madrid');
+});

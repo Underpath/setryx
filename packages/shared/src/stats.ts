@@ -1,4 +1,5 @@
 import { startOfWeek } from './routines.ts';
+import { wallClock } from './zone.ts';
 
 // Stats are computed on the device from plain session and set data, so dates
 // follow the user's own time zone and week start.
@@ -35,7 +36,9 @@ export type WeeklyStats = {
   thisWeek: WeekSummary;
 };
 
-export function weeklyStats(sessions: SessionPoint[], now: Date, weekStart = 0, weeks = 12): WeeklyStats {
+export function weeklyStats(sessions: SessionPoint[], now: Date, weekStart = 0, weeks = 12, tz?: string | null): WeeklyStats {
+  // In another time zone, read every moment as that zone's wall clock; the days and weeks then follow from the local fields.
+  if (tz) return weeklyStats(sessions.map((s) => ({ ...s, startedAt: wallClock(new Date(s.startedAt), tz).toISOString() })), wallClock(now, tz), weekStart, weeks);
   const byWeek = new Map<string, WeekSummary>();
   for (const s of sessions) {
     const k = dayKey(startOfWeek(new Date(s.startedAt), weekStart));
@@ -80,7 +83,8 @@ const ymd = (k: string): [number, number, number] => {
 export type DailyStreak = { current: number; best: number; today: boolean };
 
 /** Days in a row with a session. Today counts once it has one; until then the streak runs to yesterday. */
-export function dailyStreak(sessions: SessionPoint[], now: Date): DailyStreak {
+export function dailyStreak(sessions: SessionPoint[], now: Date, tz?: string | null): DailyStreak {
+  if (tz) return dailyStreak(sessions.map((s) => ({ ...s, startedAt: wallClock(new Date(s.startedAt), tz).toISOString() })), wallClock(now, tz));
   const days = new Set(sessions.map((s) => dayKey(new Date(s.startedAt))));
   const todayKey = dayKey(now);
   let current = 0;

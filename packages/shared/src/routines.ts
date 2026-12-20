@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fromWallClock, wallClock } from './zone.ts';
 
 // A routine is a group of workouts with a schedule:
 //   repeat  cycle through in order; next is the one after the last done
@@ -77,8 +78,11 @@ export type RoutineStatus =
     }
   | { kind: 'empty' };
 
-/** Monday = 0 … Sunday = 6, in local time. */
-export const weekdayOf = (d: Date) => (d.getDay() + 6) % 7;
+/** Monday = 0 … Sunday = 6, in local time or the given time zone. */
+export const weekdayOf = (d: Date, tz?: string | null) => {
+  const day = tz ? wallClock(d, tz).getDay() : d.getDay();
+  return (day + 6) % 7;
+};
 
 /** Position of a weekday within a week that starts on `weekStart`. */
 export const dayPosition = (weekday: number, weekStart = 0) => (weekday - weekStart + 7) % 7;
@@ -86,15 +90,15 @@ export const dayPosition = (weekday: number, weekStart = 0) => (weekday - weekSt
 /** The weekdays in order for a week starting on `weekStart`. */
 export const weekOrder = (weekStart = 0) => Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7);
 
-export function startOfWeek(now: Date, weekStart = 0): Date {
-  const d = new Date(now);
+export function startOfWeek(now: Date, weekStart = 0, tz?: string | null): Date {
+  const d = tz ? wallClock(now, tz) : new Date(now);
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - dayPosition(weekdayOf(d), weekStart));
-  return d;
+  return tz ? fromWallClock(d, tz) : d;
 }
 
 /** What's due in a routine right now. Entries whose workout was deleted are skipped. */
-export function routineStatus(r: Pick<Routine, 'mode' | 'entries' | 'startedAt'>, runs: RoutineRun[], now: Date, weekStart = 0): RoutineStatus {
+export function routineStatus(r: Pick<Routine, 'mode' | 'entries' | 'startedAt'>, runs: RoutineRun[], now: Date, weekStart = 0, tz?: string | null): RoutineStatus {
   const entries = r.entries.filter((e) => e.workoutName != null);
   if (!entries.length) return { kind: 'empty' };
   const since = Date.parse(r.startedAt);
@@ -102,8 +106,8 @@ export function routineStatus(r: Pick<Routine, 'mode' | 'entries' | 'startedAt'>
   const valid = runs.filter((x) => ids.has(x.entryId) && Date.parse(x.startedAt) >= since).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 
   if (r.mode === 'weekly') {
-    const weekBegins = startOfWeek(now, weekStart).getTime();
-    const todayIdx = weekdayOf(now);
+    const weekBegins = startOfWeek(now, weekStart, tz).getTime();
+    const todayIdx = weekdayOf(now, tz);
     const doneThisWeek = (e: RoutineEntry) => valid.find((x) => x.entryId === e.id && Date.parse(x.startedAt) >= weekBegins)?.startedAt ?? null;
     const today = entries.filter((e) => e.weekday === todayIdx).map((entry) => ({ entry, doneAt: doneThisWeek(entry) }));
     const missed = entries
@@ -144,11 +148,12 @@ export function routineContextFor(
   now: Date,
   extraRuns: (RoutineRun & { routineId: string })[] = [],
   weekStart = 0,
+  tz?: string | null,
 ): { routineId: string; entryId: string } | null {
   for (const r of routines) {
     if (!r.active) continue;
     const runs = [...r.runs, ...extraRuns.filter((x) => x.routineId === r.id)];
-    const hit = dueEntries(routineStatus(r, runs, now, weekStart)).find((e) => e.workoutId === workoutId);
+    const hit = dueEntries(routineStatus(r, runs, now, weekStart, tz)).find((e) => e.workoutId === workoutId);
     if (hit) return { routineId: r.id, entryId: hit.id };
   }
   return null;

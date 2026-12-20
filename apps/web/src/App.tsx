@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router';
 import type { PublicUser } from '@setryx/shared';
-import { useMe, useSetupStatus, useThemeFromSettings } from './session.ts';
+import { useMe, useSetupStatus, useThemeFromSettings, useTimezoneSync } from './session.ts';
 import { BackGuardProvider } from './components/backGuard.tsx';
 import { Shell } from './components/Shell.tsx';
 import { LoginPage, SetupPage, SignupPage } from './pages/AuthPages.tsx';
@@ -27,6 +27,7 @@ function Root() {
   const me = useMe();
   const { pathname } = useLocation();
   useThemeFromSettings(me.data);
+  useTimezoneSync(me.data);
 
   if (setup.isPending || me.isPending) return <div className="center-load">Loading…</div>;
   if (setup.isError || me.isError) {

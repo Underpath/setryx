@@ -21,6 +21,7 @@ import {
   routineContextFor,
   routineStatus,
   sameExerciseName,
+  weekdayOf,
   weeklyStats,
 } from '@setryx/shared';
 import type { DB } from '../db.ts';
@@ -126,7 +127,12 @@ async function findRoutine(ctx: Ctx, ref: string): Promise<Routine> {
   return hit;
 }
 
-const weekStartOf = async (ctx: Ctx) => (await ctx.api<{ user: PublicUser }>('GET', '/auth/me')).user.settings.weekStart;
+/** How the person counts days and weeks: their week start and, once the app has told us, their time zone. */
+type Calendar = { weekStart: number; timezone: string | null };
+const calendarOf = async (ctx: Ctx): Promise<Calendar> => {
+  const { settings } = (await ctx.api<{ user: PublicUser }>('GET', '/auth/me')).user;
+  return { weekStart: settings.weekStart, timezone: settings.timezone };
+};
 
 // ── Workouts in a friendlier shape ──
 // Agents write exercises by name and don't have to invent step ids. "sets"
@@ -250,14 +256,14 @@ function describeStatus(s: RoutineStatus): Record<string, unknown> {
 
 const MODE_TEXT = { repeat: 'rotation (repeats)', once: 'programme (runs once)', weekly: 'weekly plan' } as const;
 
-function routineOut(r: Routine, weekStart: number, full = false) {
+function routineOut(r: Routine, cal: Calendar, full = false) {
   return {
     id: r.id,
     name: r.name,
     mode: r.mode,
     kind: MODE_TEXT[r.mode],
     active: r.active,
-    status: r.active ? describeStatus(routineStatus(r, r.runs, new Date(), weekStart)) : 'paused',
+    status: r.active ? describeStatus(routineStatus(r, r.runs, new Date(), cal.weekStart, cal.timezone)) : 'paused',
     workouts: r.entries.map((e) => dropNulls({ workout: e.workoutName ?? '(deleted workout)', workoutId: e.workoutId, day: routineDay(e), missing: e.workoutName == null ? true : null })),
     ...(full ? { progressSince: r.startedAt, runsSinceThen: r.runs.slice(0, 20).map((x) => ({ workout: r.entries.find((e) => e.id === x.entryId)?.workoutName, at: x.startedAt })) } : {}),
   };
@@ -325,11 +331,11 @@ export const TOOLS: Tool[] = [
     description: 'What to train next according to the active routines: the next workout in a rotation, or today’s and missed workouts in a weekly plan.',
     input: z.object({}),
     async run(ctx) {
-      const [weekStart, { routines }] = await Promise.all([weekStartOf(ctx), ctx.api<{ routines: Routine[] }>('GET', '/routines')]);
+      const [cal, { routines }] = await Promise.all([calendarOf(ctx), ctx.api<{ routines: Routine[] }>('GET', '/routines')]);
       if (!routines.length) return { routines: [], note: 'No routines yet. Create one with create_routine.' };
       return {
-        today: WEEKDAYS[(new Date().getDay() + 6) % 7],
-        active: routines.filter((r) => r.active).map((r) => ({ routine: r.name, kind: MODE_TEXT[r.mode], ...describeStatus(routineStatus(r, r.runs, new Date(), weekStart)) })),
+        today: WEEKDAYS[weekdayOf(new Date(), cal.timezone)],
+        active: routines.filter((r) => r.active).map((r) => ({ routine: r.name, kind: MODE_TEXT[r.mode], ...describeStatus(routineStatus(r, r.runs, new Date(), cal.weekStart, cal.timezone)) })),
         paused: routines.filter((r) => !r.active).map((r) => r.name),
       };
     },
@@ -340,15 +346,15 @@ export const TOOLS: Tool[] = [
     description: 'An overview: streaks, sessions per week, the latest sessions and the most-trained exercises with their bests.',
     input: z.object({ weeks: z.number().int().min(1).max(52).default(8).describe('Weeks of history for the per-week counts.') }),
     async run(ctx, { weeks }) {
-      const [weekStart, points, recent, stats] = await Promise.all([
-        weekStartOf(ctx),
+      const [cal, points, recent, stats] = await Promise.all([
+        calendarOf(ctx),
         ctx.api<{ sessions: { startedAt: string; durationMs: number }[] }>('GET', '/stats/sessions?days=400'),
         ctx.api<{ sessions: SessionSummary[] }>('GET', '/sessions?limit=5'),
         ctx.api<{ exercises: { exerciseId: string; name: string; sessions: number; lastDoneAt: string; bests: object }[] }>('GET', '/stats/exercises'),
       ]);
       const now = new Date();
-      const w = weeklyStats(points.sessions, now, weekStart, weeks);
-      const d = dailyStreak(points.sessions, now);
+      const w = weeklyStats(points.sessions, now, cal.weekStart, weeks, cal.timezone);
+      const d = dailyStreak(points.sessions, now, cal.timezone);
       return {
         weekStreak: { current: w.current, best: w.best },
         dayStreak: { current: d.current, best: d.best, trainedToday: d.today },
@@ -437,8 +443,8 @@ export const TOOLS: Tool[] = [
     description: 'Your routines: rotations, one-off programmes and weekly plans, with where each stands.',
     input: z.object({}),
     async run(ctx) {
-      const [weekStart, { routines }] = await Promise.all([weekStartOf(ctx), ctx.api<{ routines: Routine[] }>('GET', '/routines')]);
-      return routines.map((r) => routineOut(r, weekStart));
+      const [cal, { routines }] = await Promise.all([calendarOf(ctx), ctx.api<{ routines: Routine[] }>('GET', '/routines')]);
+      return routines.map((r) => routineOut(r, cal));
     },
   },
   {
@@ -447,8 +453,8 @@ export const TOOLS: Tool[] = [
     description: 'One routine in full: its workouts and days, where it stands, and the sessions done since its progress started. Flags workouts that were deleted.',
     input: z.object({ routine: ref('Routine') }),
     async run(ctx, { routine }) {
-      const [weekStart, r] = await Promise.all([weekStartOf(ctx), findRoutine(ctx, routine)]);
-      return routineOut(r, weekStart, true);
+      const [cal, r] = await Promise.all([calendarOf(ctx), findRoutine(ctx, routine)]);
+      return routineOut(r, cal, true);
     },
   },
   {
@@ -660,7 +666,7 @@ export const TOOLS: Tool[] = [
     async run(ctx, a) {
       const entries = await toEntries(ctx, a.mode, a.workouts);
       const { routine } = await ctx.api<{ routine: Routine }>('POST', '/routines', { name: a.name, mode: a.mode, active: a.active, entries });
-      return routineOut(routine, await weekStartOf(ctx));
+      return routineOut(routine, await calendarOf(ctx));
     },
   },
   {
@@ -679,7 +685,7 @@ export const TOOLS: Tool[] = [
       if (mode === 'weekly' && !a.workouts && r.mode !== 'weekly') throw new ToolError('Switching to a weekly plan needs a day for every workout: pass workouts with days.');
       const entries = await toEntries(ctx, mode, wanted, r.entries);
       const { routine } = await ctx.api<{ routine: Routine }>('PUT', `/routines/${enc(r.id)}`, { name: a.name ?? r.name, mode, active: r.active, entries });
-      return routineOut(routine, await weekStartOf(ctx));
+      return routineOut(routine, await calendarOf(ctx));
     },
   },
   {
@@ -705,7 +711,7 @@ export const TOOLS: Tool[] = [
     async run(ctx, { routine }) {
       const r = await findRoutine(ctx, routine);
       const { routine: next } = await ctx.api<{ routine: Routine }>('PATCH', `/routines/${enc(r.id)}`, { active: true });
-      return routineOut(next, await weekStartOf(ctx));
+      return routineOut(next, await calendarOf(ctx));
     },
   },
   {
@@ -718,7 +724,7 @@ export const TOOLS: Tool[] = [
     async run(ctx, { routine }) {
       const r = await findRoutine(ctx, routine);
       const { routine: next } = await ctx.api<{ routine: Routine }>('POST', `/routines/${enc(r.id)}/restart`);
-      return routineOut(next, await weekStartOf(ctx));
+      return routineOut(next, await calendarOf(ctx));
     },
   },
   {
@@ -800,10 +806,10 @@ export const TOOLS: Tool[] = [
       let routine: { routineId: string; entryId: string } | null = null;
       let routineName: string | undefined;
       if (workout) {
-        const [weekStart, { routines }] = await Promise.all([weekStartOf(ctx), ctx.api<{ routines: Routine[] }>('GET', '/routines')]);
+        const [cal, { routines }] = await Promise.all([calendarOf(ctx), ctx.api<{ routines: Routine[] }>('GET', '/routines')]);
         // Only routines whose current progress began before this session can count it.
         const counting = routines.filter((r) => Date.parse(r.startedAt) <= started);
-        routine = routineContextFor(workout.id, counting, new Date(started), [], weekStart);
+        routine = routineContextFor(workout.id, counting, new Date(started), [], cal.weekStart, cal.timezone);
         routineName = routines.find((r) => r.id === routine?.routineId)?.name;
       }
 

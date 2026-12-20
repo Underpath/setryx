@@ -6,3 +6,4 @@ export * from './player.ts';
 export * from './routines.ts';
 export * from './stats.ts';
 export * from './markdown.ts';
+export * from './zone.ts';
