@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type PublicUser, type Role, type UserSettings, defaultUserSettings, userSettingsSchema } from '@setryx/shared';
+import { type PublicUser, type Role, type UserSettings, defaultUserSettings, userSettingFields } from '@setryx/shared';
 import { type DB, now } from './db.ts';
 import { hashPassword } from './passwords.ts';
 
@@ -16,12 +16,30 @@ type UserRow = {
 
 export type UserRecord = PublicUser & { passwordHash: string };
 
-function parseSettings(raw: string): UserSettings {
+/** The zone the server itself runs in (its TZ setting). */
+export const serverTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+/** What is stored for a person: only the settings they have changed, each one checked on its own. */
+export function storedSettings(raw: string): Partial<UserSettings> {
+  let obj: Record<string, unknown> = {};
   try {
-    return userSettingsSchema.parse({ ...defaultUserSettings, ...JSON.parse(raw) });
+    const j = JSON.parse(raw);
+    if (j && typeof j === 'object') obj = j;
   } catch {
-    return defaultUserSettings;
+    // unreadable: treat as nothing stored
   }
+  const out: Record<string, unknown> = {};
+  for (const [k, field] of Object.entries(userSettingFields)) {
+    const r = field.safeParse(obj[k]);
+    if (r.success && obj[k] !== undefined) out[k] = r.data;
+  }
+  return out as Partial<UserSettings>;
+}
+
+/** Stored settings over the defaults, with the server's time zone standing in until the person sets one. */
+function parseSettings(raw: string): UserSettings {
+  const s = { ...defaultUserSettings, ...storedSettings(raw) };
+  return { ...s, timezone: s.timezone ?? serverTimeZone() };
 }
 
 function toRecord(r: UserRow): UserRecord {
@@ -74,14 +92,20 @@ export function insertUser(
   db.prepare(
     `INSERT INTO users (id, username, display_name, password_hash, role, settings, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, u.username, u.displayName, u.passwordHash, u.role, JSON.stringify(defaultUserSettings), ts, ts);
+  ).run(id, u.username, u.displayName, u.passwordHash, u.role, '{}', ts, ts);
   return findUserById(db, id)!;
+}
+
+/** The raw stored settings of a person, before the defaults and the server's zone are filled in. */
+export function findStoredSettings(db: DB, id: string): Partial<UserSettings> {
+  const row = db.prepare('SELECT settings FROM users WHERE id = ?').get(id) as { settings: string } | undefined;
+  return row ? storedSettings(row.settings) : {};
 }
 
 export function updateUser(
   db: DB,
   id: string,
-  patch: { displayName?: string; role?: Role; disabled?: boolean; settings?: UserSettings; passwordHash?: string },
+  patch: { displayName?: string; role?: Role; disabled?: boolean; settings?: Partial<UserSettings>; passwordHash?: string },
 ): UserRecord | null {
   const sets: string[] = [];
   const vals: (string | number)[] = [];

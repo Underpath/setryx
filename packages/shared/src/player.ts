@@ -89,6 +89,19 @@ export function stepDurationMs(step: FlatStep): number {
   return (step.targetDurationS ?? 0) * 1000;
 }
 
+/**
+ * A workout that starts on a timed exercise starts the clock the moment you press start,
+ * before you're in position. With `seconds` above 0, a "Get ready" rest goes in front,
+ * which then runs like any other rest. A workout that already opens with a rest is left alone.
+ */
+export function withLeadIn(items: WorkoutItem[], seconds: number): WorkoutItem[] {
+  const first = items[0];
+  if (seconds <= 0 || !first || first.kind === 'rest') return items;
+  const step = first.kind === 'superset' ? first.items.find((c) => c.kind === 'exercise') : first;
+  if (!step || step.kind !== 'exercise' || step.targetType !== 'timed') return items;
+  return [{ kind: 'rest', id: 'lead-in', durationS: seconds, label: 'Get ready' }, ...items];
+}
+
 export function createPlayer(init: {
   id: string;
   userId: string;
@@ -273,9 +286,17 @@ export function elapsedMs(s: PlayerState, now: number): number {
   return Math.max(0, end - s.startedAt - s.pausedTotalMs - pausedNow);
 }
 
-/** Equipment to lay out before starting, grouped by block, in workout order. */
-export function equipmentChecklist(s: Pick<PlayerState, 'items' | 'exercises'>): { label: string; items: string[] }[] {
-  const groups: { label: string; items: string[] }[] = [];
+/** "12 reps × 20 kg", "45 s", "8 reps". */
+export function targetText(step: { targetType: 'reps' | 'timed'; targetReps: number | null; targetDurationS: number | null; targetWeight: number | null }): string {
+  const what = step.targetType === 'timed' ? `${step.targetDurationS ?? 0} s` : `${step.targetReps ?? 0} ${step.targetReps === 1 ? 'rep' : 'reps'}`;
+  return step.targetWeight != null ? `${what} × ${step.targetWeight} kg` : what;
+}
+
+export type EquipmentGroup = { label: string; items: string[]; exercises: { name: string; target: string }[] };
+
+/** Equipment to lay out before starting, grouped by block, in workout order; each group also lists its exercises and targets. */
+export function equipmentChecklist(s: Pick<PlayerState, 'items' | 'exercises'>): EquipmentGroup[] {
+  const groups: EquipmentGroup[] = [];
   const add = (list: string[], seen: Set<string>, values: string[]) => {
     for (const v of values) {
       const key = v.trim().toLowerCase();
@@ -286,24 +307,35 @@ export function equipmentChecklist(s: Pick<PlayerState, 'items' | 'exercises'>):
       }
     }
   };
-  const fromStep = (step: { exerciseId: string; equipmentNote: string | null }) =>
-    step.equipmentNote ? step.equipmentNote.split(',') : (s.exercises[step.exerciseId]?.equipment ?? []);
+  type Step = Extract<PlayerState['items'][number], { kind: 'exercise' }>;
+  const fromStep = (step: Step) => (step.equipmentNote ? step.equipmentNote.split(',') : (s.exercises[step.exerciseId]?.equipment ?? []));
+  const described = (step: Step) => ({ name: s.exercises[step.exerciseId]?.name ?? 'Exercise', target: targetText(step) });
   // Exercises outside a block, back to back (rests aside), share one "Main" group where they fall.
   let main: string[] = [];
+  let mainEx: EquipmentGroup['exercises'] = [];
   let mainSeen = new Set<string>();
   const endMain = () => {
-    if (main.length) groups.push({ label: 'Main', items: main });
+    if (main.length) groups.push({ label: 'Main', items: main, exercises: mainEx });
     main = [];
+    mainEx = [];
     mainSeen = new Set();
   };
   for (const it of s.items) {
-    if (it.kind === 'exercise') add(main, mainSeen, fromStep(it));
+    if (it.kind === 'exercise') {
+      add(main, mainSeen, fromStep(it));
+      mainEx.push(described(it));
+    }
     if (it.kind === 'superset') {
       endMain();
       const list: string[] = [];
       const seen = new Set<string>();
-      for (const c of it.items) if (c.kind === 'exercise') add(list, seen, fromStep(c));
-      if (list.length) groups.push({ label: it.label || 'Sets', items: list });
+      const exercises: EquipmentGroup['exercises'] = [];
+      for (const c of it.items) {
+        if (c.kind !== 'exercise') continue;
+        add(list, seen, fromStep(c));
+        exercises.push(described(c));
+      }
+      if (list.length) groups.push({ label: it.label || 'Sets', items: list, exercises });
     }
   }
   endMain();

@@ -68,6 +68,7 @@ The exercise library and its photos come from [free-exercise-db](https://github.
 |---|---|---|
 | `PORT` | `38471` | Port the server listens on |
 | `TRUST_PROXY` | `false` | Set `true` behind a reverse proxy, so HTTPS and client IPs are detected |
+| `TZ` | `UTC` | The time zone people start with, e.g. `Europe/Madrid`. It decides which day it is for AI agents (MCP) and the API until someone picks their own in Settings → General |
 | `COOKIE_SECURE` | `auto` | `auto` marks cookies Secure when the proxy reports HTTPS or `BASE_URL` is `https://`; or `true` / `false` |
 | `BASE_URL` | (unset) | Public address, e.g. `https://setryx.example.com`. Used in invite links, and the server only answers to its host (plus `ALLOWED_HOSTS`) |
 | `ALLOWED_HOSTS` | (unset) | More names or addresses the server answers to, comma separated, e.g. `192.168.1.5,setryx.lan`. A name without a port matches any port |

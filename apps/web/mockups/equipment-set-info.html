@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setryx equipment screen: set info</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root { --rubber:#1C2126; --chalk:#EEF0EC; --ink:#161A1D; --blue:#1F4FD8; --green:#1F7A4D;
+  --bg:var(--chalk); --fg:var(--ink); --muted:#5E6870; --rule:#CDD2CF; --raise:#fff; --blue-text:var(--blue);
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif; --body:"Atkinson Hyperlegible",system-ui,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:var(--rubber); --fg:var(--chalk); --muted:#A3ACB4; --rule:#333B42; --raise:#252B31; --blue-text:#8FA9FF; --green:#2E9A66; } }
+* { box-sizing:border-box; margin:0; }
+button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+body { color:var(--fg); font:16px/1.5 var(--body); padding:28px 20px 80px; background:color-mix(in srgb, var(--fg) 5%, var(--bg)); }
+.wrap { max-width:1180px; margin:0 auto; }
+h1 { font:800 3rem/.95 var(--display); }
+.lede { color:var(--muted); max-width:70ch; margin-top:10px; }
+.opt { display:flex; flex-wrap:wrap; gap:18px 32px; align-items:flex-start; padding:34px 0; border-bottom:1px solid var(--rule); }
+.opt .txt { width:260px; flex:none; } .opt h2 { font:800 1.9rem/1 var(--display); }
+.opt p { color:var(--muted); font-size:.92rem; margin-top:8px; } .opt p.k { color:var(--fg); }
+.col small { display:block; color:var(--muted); font-size:.8rem; margin:0 0 6px 4px; }
+.frame { background:var(--bg); border:1px solid var(--rule); border-radius:18px; overflow:hidden; position:relative; width:360px; max-width:100%; }
+.screen { padding:18px 20px 0; min-height:560px; }
+.bar { display:flex; align-items:center; gap:12px; } .bar h3 { font:800 1.7rem/1 var(--display); }
+.back { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; border:1.5px solid var(--rule); }
+.muted { color:var(--muted); margin-top:8px; }
+.h3 { font:800 1.5rem/1.1 var(--display); margin:20px 0 10px; }
+.checklist { display:grid; gap:18px; }
+.check-label { font:700 1.2rem/1.2 var(--display); margin-bottom:4px; display:flex; align-items:center; gap:6px; position:relative; }
+.check-item { display:flex; align-items:center; gap:12px; min-height:48px; border-bottom:1px solid var(--rule); }
+.check-item input { width:22px; height:22px; accent-color:var(--green); }
+.start { position:absolute; left:0; right:0; bottom:0; padding:14px 20px 18px; background:var(--bg); }
+.start span { display:flex; align-items:center; justify-content:center; min-height:60px; border-radius:999px; background:var(--green); color:#fff; font-weight:700; font-size:1.1rem; }
+
+/* the i */
+.info { width:28px; height:28px; border-radius:50%; border:1.5px solid var(--muted); color:var(--muted); font:700 .9rem/1 var(--body); display:inline-grid; place-items:center; flex:none; }
+.info::before { content:"i"; font-style:italic; font-family:Georgia,serif; }
+.info:hover, .info[aria-expanded="true"] { border-color:var(--blue); color:var(--blue-text); background:color-mix(in srgb, var(--blue) 10%, transparent); }
+.info:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+
+/* what's in the set */
+.exlist { list-style:none; padding:0; display:grid; }
+.exlist li { display:flex; justify-content:space-between; gap:14px; padding:9px 0; border-bottom:1px solid var(--rule); font-size:.95rem; }
+.exlist li:last-child { border-bottom:0; }
+.exlist .v { color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.exlist .n { font-weight:700; }
+
+/* 1: popover */
+.pop { position:absolute; left:0; top:calc(100% + 8px); z-index:5; width:min(300px, 86vw); background:var(--raise); border:1.5px solid var(--rule); border-radius:14px; padding:6px 16px; box-shadow:0 12px 30px rgba(0,0,0,.28); font:400 1rem/1.5 var(--body); display:none; }
+.pop::before { content:""; position:absolute; top:-7px; left:calc(var(--ax, 90px) - 6px); width:12px; height:12px; background:var(--raise); border-left:1.5px solid var(--rule); border-top:1.5px solid var(--rule); transform:rotate(45deg); }
+.pop.open { display:block; }
+
+/* 2: sheet */
+.dim { position:absolute; inset:0; background:rgba(21,25,29,.55); display:none; align-items:flex-end; z-index:6; }
+.dim.open { display:flex; }
+.sheet { width:100%; background:var(--raise); border-radius:20px 20px 0 0; padding:20px 20px 24px; }
+.sheet h4 { font:800 1.5rem/1.1 var(--display); }
+.sheet .sub { color:var(--muted); font-size:.875rem; margin-bottom:6px; }
+.sheet .done { margin-top:12px; width:100%; min-height:48px; border-radius:999px; border:1.5px solid var(--rule); font-weight:700; }
+
+/* 3: in line */
+.inline { display:none; margin:2px 0 4px; padding:2px 14px; border-radius:12px; background:color-mix(in srgb, var(--fg) 5%, transparent); box-shadow:inset 3px 0 0 var(--blue); }
+.inline.open { display:block; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Set info on the equipment screen</h1>
+  <p class="lede">An “i” next to each set’s name. It lists the set’s exercises, each with its reps or time and its weight. Each option is live: tap or click the “i” (the first one also opens on hover with a mouse). Here the workout has a “Main” group and a block called “Upper A”.</p>
+
+  <!-- 1 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>1. Popover</h2>
+      <p class="k">A small card opens beside the name, with the list inside. Tap again or tap elsewhere to close; with a mouse, hovering is enough.</p>
+      <p>Closest to what you described, and the checklist stays where it is. On a phone the card covers the first items below it while open.</p>
+    </div>
+    <div class="col"><small>Tap the i beside “Upper A”</small>
+      <div class="frame"><div class="screen" id="s1"></div></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>2. Bottom sheet</h2>
+      <p class="k">Tapping the “i” raises a sheet with the set’s name and its exercises, like the other sheets in the app. On a wide screen it’s a centred card.</p>
+      <p>Roomiest, so long exercise names never wrap awkwardly, and it matches the exercise-details sheet in the player. It takes you away from the list for a moment, and there’s no hover.</p>
+    </div>
+    <div class="col"><small>Tap the i beside “Main”</small>
+      <div class="frame"><div class="screen" id="s2"></div><div class="dim" id="dim2"><div class="sheet" id="sheet2"></div></div></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>3. Opens in line</h2>
+      <p class="k">The “i” unfolds the list right under the set’s name and pushes the items down. Several can stay open at once.</p>
+      <p>Nothing floats, so it behaves the same with a finger, a mouse or a screen reader. The cost: the checklist gets longer while you read, and there’s no hover.</p>
+    </div>
+    <div class="col"><small>Tap the i beside either name</small>
+      <div class="frame"><div class="screen" id="s3"></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const sets = [
+  { label: 'Main', gear: ['Dumbbells', 'Kettlebell'], ex: [['Goblet squat', '12 reps × 20 kg'], ['Farmer carry', '40 s × 24 kg']] },
+  { label: 'Upper A', gear: ['Barbell', 'Bench', 'Plate 20 kg', 'Pull-up bar'], ex: [['Bench press', '8 reps × 60 kg'], ['Bent-over row', '8 reps × 55 kg'], ['Pull-up', '6 reps'], ['Plank', '45 s']] },
+];
+const list = (s) => `<ul class="exlist">${s.ex.map(([n, v]) => `<li><span class="n">${n}</span><span class="v">${v}</span></li>`).join('')}</ul>`;
+const head = `<div class="bar"><span class="back">‹</span><h3>Push and pull</h3></div><p class="muted">About 42 min, 11 steps.</p><h2 class="h3">Get your equipment ready</h2>`;
+const foot = `<div class="start"><span>Start workout</span></div>`;
+const items = (s, k) => s.gear.map((g, i) => `<label class="check-item"><input type="checkbox"${i === 0 && k === 0 ? ' checked' : ''}><span>${g}</span></label>`).join('');
+
+// 1
+const s1 = document.getElementById('s1');
+s1.innerHTML = head + '<div class="checklist">' + sets.map((s, k) => `
+  <div class="check-group"><div class="check-label hov"><span>${s.label}</span>
+    <button class="info" aria-label="What's in ${s.label}" aria-expanded="false" data-k="${k}"></button>
+    <div class="pop" data-pop="${k}" style="--ax:${s.label.length * 9 + 24}px">${list(s)}</div></div>${items(s, k)}</div>`).join('') + '</div>' + foot;
+s1.querySelectorAll('.info').forEach((b) => b.onclick = (e) => {
+  e.stopPropagation();
+  const p = s1.querySelector(`[data-pop="${b.dataset.k}"]`), was = b.getAttribute('aria-expanded') === 'true';
+  s1.querySelectorAll('.pop').forEach((x) => x.classList.remove('open')); s1.querySelectorAll('.info').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+  if (!was) { p.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+});
+if (matchMedia('(hover:hover)').matches) s1.querySelectorAll('.check-label').forEach((l) => {
+  const p = l.querySelector('.pop'), b = l.querySelector('.info');
+  l.onmouseenter = () => p.classList.add('open'); l.onmouseleave = () => { if (b.getAttribute('aria-expanded') !== 'true') p.classList.remove('open'); };
+});
+document.addEventListener('click', () => { s1.querySelectorAll('.pop').forEach((x) => x.classList.remove('open')); s1.querySelectorAll('.info').forEach((x) => x.setAttribute('aria-expanded', 'false')); });
+
+// 2
+const s2 = document.getElementById('s2'), dim = document.getElementById('dim2'), sheet = document.getElementById('sheet2');
+s2.innerHTML = head + '<div class="checklist">' + sets.map((s, k) => `
+  <div class="check-group"><div class="check-label"><span>${s.label}</span><button class="info" aria-label="What's in ${s.label}" data-k="${k}"></button></div>${items(s, k)}</div>`).join('') + '</div>' + foot;
+s2.querySelectorAll('.info').forEach((b) => b.onclick = () => {
+  const s = sets[b.dataset.k];
+  sheet.innerHTML = `<h4>${s.label}</h4><div class="sub">${s.ex.length} exercises</div>${list(s)}<button class="done">Close</button>`;
+  dim.classList.add('open'); sheet.querySelector('.done').onclick = () => dim.classList.remove('open');
+});
+dim.onclick = (e) => { if (e.target === dim) dim.classList.remove('open'); };
+
+// 3
+const s3 = document.getElementById('s3');
+s3.innerHTML = head + '<div class="checklist">' + sets.map((s, k) => `
+  <div class="check-group"><div class="check-label"><span>${s.label}</span><button class="info" aria-label="What's in ${s.label}" aria-expanded="${k === 0}" data-k="${k}"></button></div>
+  <div class="inline${k === 0 ? ' open' : ''}" data-in="${k}">${list(s)}</div>${items(s, k)}</div>`).join('') + '</div>' + foot;
+s3.querySelectorAll('.info').forEach((b) => b.onclick = () => {
+  const p = s3.querySelector(`[data-in="${b.dataset.k}"]`), open = p.classList.toggle('open'); b.setAttribute('aria-expanded', open);
+});
+</script>
+</body>
+</html>

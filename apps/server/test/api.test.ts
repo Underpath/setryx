@@ -177,6 +177,37 @@ test('settings are merged and validated', async () => {
   assert.equal(bad.statusCode, 400);
 });
 
+test('changing one setting leaves the others alone', async () => {
+  const cookie = await setupAdmin();
+  await req('PATCH', '/api/v1/me', { cookie, body: { settings: { warnSeconds: 25, weekStart: 3, showTapHint: false } } });
+  const one = await req('PATCH', '/api/v1/me', { cookie, body: { settings: { theme: 'dark' } } });
+  const s = one.json().user.settings;
+  assert.deepEqual([s.theme, s.warnSeconds, s.weekStart, s.showTapHint], ['dark', 25, 3, false]);
+  const zone = await req('PATCH', '/api/v1/me', { cookie, body: { settings: { timezone: 'Europe/Madrid' } } });
+  const z = zone.json().user.settings;
+  assert.deepEqual([z.timezone, z.theme, z.warnSeconds, z.weekStart, z.showTapHint], ['Europe/Madrid', 'dark', 25, 3, false]);
+  const again = await req('PATCH', '/api/v1/me', { cookie, body: { settings: { showTapHint: true } } });
+  assert.equal(again.json().user.settings.timezone, 'Europe/Madrid');
+  assert.equal(again.json().user.settings.warnSeconds, 25);
+  const bad = await req('PATCH', '/api/v1/me', { cookie, body: { settings: { timezone: 'Madrid' } } });
+  assert.equal(bad.statusCode, 400);
+});
+
+test('until a time zone is chosen, the server’s own is used, and it is not stored', async () => {
+  const cookie = await setupAdmin();
+  const me = await req('GET', '/api/v1/auth/me', { cookie });
+  assert.equal(me.json().user.settings.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  await req('PATCH', '/api/v1/me', { cookie, body: { settings: { weekStart: 2 } } });
+  const raw = app.db.prepare('SELECT settings FROM users').get() as { settings: string };
+  assert.equal(JSON.parse(raw.settings).timezone, undefined);
+});
+
+test('a stored setting that no longer fits falls back on its own, not the whole set', async () => {
+  const { storedSettings } = await import('../src/users.ts');
+  assert.deepEqual(storedSettings('{"warnSeconds":999,"theme":"dark","timezone":"Nowhere/Land","gone":1}'), { theme: 'dark' });
+  assert.deepEqual(storedSettings('not json'), {});
+});
+
 test('serves the web app: SPA routes get index.html, missing assets get 404', async () => {
   const { writeFileSync, mkdirSync } = await import('node:fs');
   const dir = mkdtempSync(join(tmpdir(), 'setryx-web-'));

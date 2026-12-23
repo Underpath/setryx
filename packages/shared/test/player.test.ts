@@ -112,12 +112,39 @@ test('a timed exercise ended early logs the seconds actually done', () => {
 
 test('equipment checklist groups by block and skips bodyweight', () => {
   const groups = equipmentChecklist({ items, exercises });
-  assert.deepEqual(groups, [{ label: 'Chest', items: ['Dumbbells 8 kg', 'Incline bench'] }]);
+  assert.deepEqual(groups.map((g) => [g.label, g.items]), [['Chest', ['Dumbbells 8 kg', 'Incline bench']]]);
+  assert.equal(groups[0]!.exercises.length, 1);
+  assert.match(groups[0]!.exercises[0]!.target, /^10 reps × 8 kg$/);
 });
 
 test('the equipment checklist follows workout order', () => {
   const mixed: WorkoutItem[] = [items[0]!, ex('curl', 'e-press', { equipmentNote: 'Kettlebell' })];
   assert.deepEqual(equipmentChecklist({ items: mixed, exercises }).map((g) => g.label), ['Chest', 'Main']);
+});
+
+test('target text covers reps, time and weight', async () => {
+  const { targetText } = await import('../src/player.ts');
+  assert.equal(targetText({ targetType: 'reps', targetReps: 12, targetDurationS: null, targetWeight: 20 }), '12 reps × 20 kg');
+  assert.equal(targetText({ targetType: 'reps', targetReps: 1, targetDurationS: null, targetWeight: null }), '1 rep');
+  assert.equal(targetText({ targetType: 'timed', targetReps: null, targetDurationS: 45, targetWeight: null }), '45 s');
+});
+
+test('a get-ready rest goes in front of a workout that starts on a timed exercise', async () => {
+  const { withLeadIn } = await import('../src/player.ts');
+  const timed = ex('hold', 'e-plank', { targetType: 'timed', targetReps: null, targetDurationS: 30, targetWeight: null });
+  const reps = ex('press', 'e-press');
+  const padded = withLeadIn([timed, reps], 10);
+  assert.deepEqual(padded[0], { kind: 'rest', id: 'lead-in', durationS: 10, label: 'Get ready' });
+  assert.equal(padded.length, 3);
+  assert.equal(withLeadIn([timed, reps], 0).length, 2, 'off at 0');
+  assert.equal(withLeadIn([reps, timed], 10).length, 2, 'first exercise is not timed');
+  const rest: WorkoutItem = { kind: 'rest', id: 'r', durationS: 20, label: null };
+  assert.equal(withLeadIn([rest, timed], 10).length, 2, 'already opens with a rest');
+  const block: WorkoutItem = { kind: 'superset', id: 'b', label: 'Core', rounds: 2, items: [timed, rest] };
+  assert.equal(withLeadIn([block], 10)[0]!.kind, 'rest', 'a block whose first exercise is timed');
+  const s = start(createPlayer({ id: 's', userId: 'u', workoutId: 'w', workoutName: 'W', icon: '', items: padded, exercises, now: T0 - 5000 }), T0);
+  assert.equal(currentStep(s)!.kind, 'rest');
+  assert.equal(next(s, T0 + 3000).state.index, 1, 'skipping the rest moves on to the first exercise');
 });
 
 test('next-block preview shows on the last step of the last round', () => {

@@ -6,7 +6,7 @@ import { HttpError, parse } from '../http.ts';
 import { verifyPassword } from '../passwords.ts';
 import { deleteSession, deleteUserSessionById, deleteUserSessions, listUserSessions } from '../sessions.ts';
 import { deleteUserApiTokens } from '../api-tokens.ts';
-import { setPassword, toPublic, updateUser } from '../users.ts';
+import { findStoredSettings, setPassword, toPublic, updateUser } from '../users.ts';
 
 export const meRoutes: FastifyPluginAsync = async (app) => {
   const { db } = app;
@@ -16,7 +16,7 @@ export const meRoutes: FastifyPluginAsync = async (app) => {
     const body = parse(updateMeRequestSchema, req.body);
     const updated = updateUser(db, user.id, {
       displayName: body.displayName,
-      settings: body.settings ? { ...user.settings, ...body.settings } : undefined,
+      settings: body.settings ? { ...findStoredSettings(db, user.id), ...body.settings } : undefined,
     })!;
     return { user: toPublic(updated) };
   });

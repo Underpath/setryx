@@ -12,6 +12,9 @@ services:
         required: false
     environment:
       PORT: "38471"
+      # The time zone people start with, used to work out "today" for AI agents and the API.
+      # Everyone can pick their own in Settings → General. Names like Europe/Madrid.
+      TZ: "UTC"
       # Set to true when a reverse proxy sits in front, so HTTPS and client IPs are detected.
       TRUST_PROXY: "false"
       # auto = Secure cookies when the proxy reports HTTPS or BASE_URL is https://.

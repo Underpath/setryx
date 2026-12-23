@@ -1,7 +1,7 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, NavLink, Navigate, Outlet, useNavigate, useParams } from 'react-router';
-import { type BackupFile, type BackupSettings, type PublicUser, type SignInSession, type UpdateMeRequest, type UserSettings, WEEKDAYS } from '@setryx/shared';
+import { type BackupFile, type BackupSettings, type PublicUser, type SignInSession, type UpdateMeRequest, type UserSettings, WEEKDAYS, isTimeZone } from '@setryx/shared';
 import { api } from '../api.ts';
 import { useMe, useSetMe } from '../session.ts';
 import { useSignOut } from '../components/SignOut.tsx';
@@ -15,7 +15,7 @@ type SectionId = 'account' | 'workouts' | 'general' | 'data' | 'api' | 'people' 
 const SECTIONS: { id: SectionId; label: string; hint: string; admin?: boolean }[] = [
   { id: 'account', label: 'Account', hint: 'Name and password' },
   { id: 'workouts', label: 'During workouts', hint: 'Tapping, screen, sounds, warning' },
-  { id: 'general', label: 'General', hint: 'Theme and start of the week' },
+  { id: 'general', label: 'General', hint: 'Theme, week and time zone' },
   { id: 'data', label: 'Import and export', hint: 'Bring workouts in, take everything out' },
   { id: 'api', label: 'API and AI agents', hint: 'Tokens, MCP' },
   { id: 'people', label: 'People and invites', hint: 'Accounts on this server', admin: true },
@@ -392,6 +392,14 @@ function WorkoutPrefs({ user }: { user: PublicUser }) {
       <li className="row"><Switch label="Spoken cues" hint="Says what’s next before each rest ends." checked={s.voice} onChange={(v) => setSetting('voice', v)} /></li>
       <li className="row"><Switch label="Sounds" hint="Chimes at the end of timers and the countdown." checked={s.sounds} onChange={(v) => setSetting('sounds', v)} /></li>
       <li className="row">
+        <div className="main"><div className="name">Get-ready time</div><div className="meta">When a workout starts on a timed exercise, count down this long first, like a rest. Off at 0.</div></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button className="icon-btn btn-quiet" type="button" aria-label="Less get-ready time" disabled={s.leadInSeconds <= 0} onClick={() => setSetting('leadInSeconds', Math.max(0, s.leadInSeconds - 5))}>−</button>
+          <b className="h3" style={{ minWidth: '3ch', textAlign: 'center' }} aria-live="polite">{s.leadInSeconds} s</b>
+          <button className="icon-btn btn-quiet" type="button" aria-label="More get-ready time" disabled={s.leadInSeconds >= 60} onClick={() => setSetting('leadInSeconds', Math.min(60, s.leadInSeconds + 5))}>+</button>
+        </div>
+      </li>
+      <li className="row">
         <div className="main"><div className="name">Warning before a timer ends</div><div className="meta">When the screen turns purple.</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button className="icon-btn btn-quiet" type="button" aria-label="Fewer seconds" disabled={s.warnSeconds <= 0} onClick={() => setSetting('warnSeconds', Math.max(0, s.warnSeconds - 5))}>−</button>
@@ -425,7 +433,71 @@ function GeneralPrefs({ user }: { user: PublicUser }) {
           {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
         </select>
       </li>
+      <li className="row tz-row"><TimeZoneField user={user} /></li>
     </ul>
+  );
+}
+
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const knownZones = (): string[] => (typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []);
+
+/** The zone as the list spells it, so "europe/madrid" is saved as "Europe/Madrid"; null if it isn't one. */
+function canonicalZone(text: string): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  const hit = knownZones().find((z) => z.toLowerCase() === t.toLowerCase());
+  if (hit) return hit;
+  return isTimeZone(t) ? t : null;
+}
+
+/** The time zone "today" is worked out in. Nothing is saved until Set. */
+function TimeZoneField({ user }: { user: PublicUser }) {
+  const setSetting = useSetSetting(user);
+  const id = useId();
+  const saved = user.settings.timezone ?? deviceZone();
+  const device = deviceZone();
+  const [text, setText] = useState(saved);
+  const [shownFor, setShownFor] = useState(saved);
+  const [error, setError] = useState<string | null>(null);
+  if (shownFor !== saved) { // changed elsewhere, or by the button
+    setShownFor(saved);
+    setText(saved);
+    setError(null);
+  }
+  const set = () => {
+    const zone = canonicalZone(text);
+    if (!zone) return setError('Not a time zone. Use the Region/City form, like Europe/Madrid.');
+    setError(null);
+    setText(zone);
+    if (zone !== saved) setSetting('timezone', zone);
+  };
+  const changed = text.trim() !== saved;
+  return (
+    <form className="tz" onSubmit={(e) => (e.preventDefault(), set())}>
+      <div className="field">
+        <label htmlFor={id}>Time zone</label>
+        <div className="tz-input">
+          <input
+            id={id}
+            className="input"
+            list={`${id}-zones`}
+            value={text}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-note` : undefined}
+            onChange={(e) => { setText(e.target.value); setError(null); }}
+          />
+          <button type="submit" className="btn btn-primary btn-sm" disabled={!changed}>Set</button>
+        </div>
+        <datalist id={`${id}-zones`}>{knownZones().map((z) => <option key={z} value={z} />)}</datalist>
+        {error && <div className="field-error" id={`${id}-note`}>{error}</div>}
+      </div>
+      <button type="button" className="btn btn-quiet btn-sm" disabled={saved === device} onClick={() => { setError(null); setText(device); setSetting('timezone', device); }}>
+        Use this device’s: {device}
+      </button>
+    </form>
   );
 }
 

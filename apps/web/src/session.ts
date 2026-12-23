@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { PublicUser } from '@setryx/shared';
 import { api, ApiRequestError } from './api.ts';
 import { forgetAccountOnDevice } from './sync/outbox.ts';
@@ -57,20 +57,6 @@ export function useThemeFromSettings(user: PublicUser | null | undefined) {
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
   }, [theme]);
-}
-
-/** Tells the server which time zone this device is in, so "today" means the same to AI agents as it does here. */
-export function useTimezoneSync(user: PublicUser | null | undefined) {
-  const setMe = useSetMe();
-  const sent = useRef<string | null>(null);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const saved = user?.settings.timezone;
-  const id = user?.id;
-  useEffect(() => {
-    if (!id || !tz || saved === tz || sent.current === `${id}|${tz}`) return;
-    sent.current = `${id}|${tz}`; // once per sign-in and zone; a failure just tries again next visit
-    api.patch<{ user: PublicUser }>('/me', { settings: { timezone: tz } }).then(({ user: u }) => setMe(u), () => {});
-  }, [id, tz, saved]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Signs out and drops everything this account left on the device, unsynced workouts included (see SignOut.tsx). */

@@ -18,23 +18,41 @@ export const passwordSchema = z
 
 export const displayNameSchema = z.string().trim().min(1, 'Enter a name.').max(60, 'Use at most 60 characters.');
 
-export const userSettingsSchema = z.object({
-  voice: z.boolean().default(true),
-  sounds: z.boolean().default(true),
-  keepAwake: z.boolean().default(true),
-  tapToLog: z.boolean().default(true),
-  showTapHint: z.boolean().default(true),
-  warnSeconds: z.number().int().min(0).max(60).default(10),
-  theme: z.enum(['system', 'light', 'dark']).default('system'),
+/** Each setting on its own, with no defaults, so a patch can name just the ones it changes. */
+export const userSettingFields = {
+  voice: z.boolean(),
+  sounds: z.boolean(),
+  keepAwake: z.boolean(),
+  tapToLog: z.boolean(),
+  showTapHint: z.boolean(),
+  warnSeconds: z.number().int().min(0).max(60),
+  /** Seconds of get-ready time before a workout that starts on a timed exercise; 0 for none. */
+  leadInSeconds: z.number().int().min(0).max(60),
+  theme: z.enum(['system', 'light', 'dark']),
   /** First day of the week: 0 = Monday … 6 = Sunday. */
-  weekStart: z.number().int().min(0).max(6).default(0),
+  weekStart: z.number().int().min(0).max(6),
   /** Count the streak on Stats in days or weeks. */
-  streakUnit: z.enum(['weeks', 'days']).default('weeks'),
-  /** Where the person is (an IANA name like "Europe/Madrid"), set by the app from the device. Lets the server and AI agents work out "today". */
-  timezone: z.string().max(64).refine((tz) => isTimeZone(tz), 'Unknown time zone.').nullable().default(null),
-});
+  streakUnit: z.enum(['weeks', 'days']),
+  /** Where the person is (an IANA name like "Europe/Madrid"). Decides what "today" is for AI agents. The server answers with its own TZ until they set one. */
+  timezone: z.string().max(64).refine((tz) => isTimeZone(tz), 'Unknown time zone.').nullable(),
+};
+export const userSettingsSchema = z.object(userSettingFields);
 export type UserSettings = z.infer<typeof userSettingsSchema>;
-export const defaultUserSettings: UserSettings = userSettingsSchema.parse({});
+/** Any subset of the settings. Parsing it adds nothing that wasn't sent. */
+export const userSettingsPatchSchema = userSettingsSchema.partial();
+export const defaultUserSettings: UserSettings = {
+  voice: true,
+  sounds: true,
+  keepAwake: true,
+  tapToLog: true,
+  showTapHint: true,
+  warnSeconds: 10,
+  leadInSeconds: 0,
+  theme: 'system',
+  weekStart: 0,
+  streakUnit: 'weeks',
+  timezone: null,
+};
 
 export const roleSchema = z.enum(['admin', 'user']);
 export type Role = z.infer<typeof roleSchema>;
@@ -75,7 +93,7 @@ export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
 export const updateMeRequestSchema = z.object({
   displayName: displayNameSchema.optional(),
-  settings: userSettingsSchema.partial().optional(),
+  settings: userSettingsPatchSchema.optional(),
 });
 export type UpdateMeRequest = z.infer<typeof updateMeRequestSchema>;
 

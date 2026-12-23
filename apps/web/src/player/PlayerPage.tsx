@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   type FlatStep,
@@ -7,6 +7,7 @@ import {
   type SnapshotExercise,
   correctableLog,
   createPlayer,
+  withLeadIn,
   currentStep,
   elapsedMs,
   equipmentChecklist,
@@ -99,7 +100,7 @@ function NewSession({ user, workoutId }: { user: PublicUser; workoutId: string }
     return createPlayer({
       id: uid(), userId: user.id, workoutId: workout.id, workoutName: workout.name, icon: workout.icon,
       routineId: ctx?.routineId ?? null, routineEntryId: ctx?.entryId ?? null,
-      items: workout.items, exercises, now: Date.now(),
+      items: withLeadIn(workout.items, user.settings.leadInSeconds), exercises, now: Date.now(),
     });
     // Built once: later refetches mustn't restart the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -617,6 +618,34 @@ function RoundPanel({ state }: { state: PlayerState }) {
 
 // ── Before and after ──
 
+/** The "i" beside a set's name: its exercises with their reps or time and weight. Opens on hover or tap, closes on a second tap, Escape or a tap elsewhere. */
+function SetInfo({ label, exercises }: { label: string; exercises: { name: string; target: string }[] }) {
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (e: Event) => { if (!root.current?.contains(e.target as Node)) setPinned(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPinned(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [pinned]);
+  if (!exercises.length) return null;
+  const open = pinned || hover;
+  return (
+    <div className="set-info" ref={root} onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)} onPointerLeave={() => setHover(false)}>
+      <button type="button" className="info-btn" aria-label={`What’s in ${label}`} aria-expanded={open} aria-controls={id} onClick={() => setPinned(!pinned)} />
+      {open && (
+        <ul className="info-pop" id={id}>
+          {exercises.map((x, i) => <li key={i}><span className="n">{x.name}</span><span className="v">{x.target}</span></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function StartScreen({ state, onStart }: { state: PlayerState; onStart: () => void }) {
   const groups = equipmentChecklist(state);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -634,7 +663,7 @@ function StartScreen({ state, onStart }: { state: PlayerState; onStart: () => vo
           <div className="checklist">
             {groups.map((g, i) => (
               <div key={i} className="check-group">
-                <div className="check-label">{g.label}</div>
+                <div className="check-label"><span>{g.label}</span><SetInfo label={g.label} exercises={g.exercises} /></div>
                 {g.items.map((item) => {
                   const key = `${i}|${item}`;
                   return (

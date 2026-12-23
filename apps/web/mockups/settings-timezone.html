@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setryx settings: time zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* The app's real tokens and row/button/field styles. */
+:root { --rubber:#1C2126; --chalk:#EEF0EC; --ink:#161A1D; --blue:#1F4FD8; --purple:#6B3FD4;
+  --bg:var(--chalk); --fg:var(--ink); --muted:#5E6870; --rule:#CDD2CF; --raise:#fff; --blue-text:var(--blue); --purple-text:#6B3FD4; --red-text:#B3261E;
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif; --body:"Atkinson Hyperlegible",system-ui,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:var(--rubber); --fg:var(--chalk); --muted:#A3ACB4; --rule:#333B42; --raise:#252B31; --blue-text:#8FA9FF; --purple-text:#B794FF; --red-text:#FF7A70; } }
+* { box-sizing:border-box; margin:0; }
+body { color:var(--fg); font:16px/1.5 var(--body); padding:28px 20px 80px; background:color-mix(in srgb, var(--fg) 5%, var(--bg)); }
+.wrap { max-width:1180px; margin:0 auto; }
+h1 { font:800 3rem/.95 var(--display); }
+.lede { color:var(--muted); max-width:70ch; margin-top:10px; }
+.opt { display:flex; flex-wrap:wrap; gap:18px 32px; align-items:flex-start; padding:34px 0; border-bottom:1px solid var(--rule); }
+.opt .txt { width:260px; flex:none; } .opt h2 { font:800 1.9rem/1 var(--display); }
+.opt p { color:var(--muted); font-size:.92rem; margin-top:8px; } .opt p.k { color:var(--fg); }
+.col small { display:block; color:var(--muted); font-size:.8rem; margin:0 0 6px 4px; }
+.stack { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+.frame { background:var(--bg); border:1px solid var(--rule); border-radius:18px; overflow:hidden; position:relative; }
+.frame.wide { width:620px; max-width:100%; } .frame.phone { width:340px; max-width:100%; }
+.pane { padding:20px 20px 26px; }
+.pane h2 { font:800 1.6rem/1.1 var(--display); margin-bottom:10px; }
+
+.rows { list-style:none; padding:0; }
+.row { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--rule); }
+.rows > .row:first-child { border-top:1px solid var(--rule); }
+.row .main { flex:1; min-width:0; } .row .name { font-weight:700; display:block; } .row .meta { font-size:.875rem; color:var(--muted); display:block; }
+.input { color:var(--fg); min-height:48px; border:1.5px solid var(--rule); border-radius:12px; padding:10px 14px; background:var(--raise); font:1rem var(--body); width:100%; }
+.select-sm { width:auto; min-height:42px; padding:6px 12px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 22px; border-radius:999px; font:700 1rem var(--body); color:var(--fg); background:transparent; border:0; }
+.btn-quiet { border:1.5px solid var(--rule); } .btn-sm { min-height:38px; padding:0 14px; font-size:.875rem; }
+.btn-primary { background:var(--blue); color:#fff; }
+.btn-strong { background:color-mix(in srgb, var(--fg) 10%, transparent); border:2px solid var(--fg); }
+.link { color:var(--blue-text); font-weight:700; font-size:.875rem; text-decoration:underline; text-underline-offset:3px; background:none; border:0; font-family:var(--body); padding:0; }
+.field { display:grid; gap:6px; } .field label { font-size:.875rem; font-weight:700; }
+.hint { font-size:.875rem; color:var(--muted); }
+.err { font-size:.875rem; color:var(--purple-text); font-weight:700; }
+.tag { font-size:.75rem; font-weight:700; padding:3px 9px; border-radius:999px; border:1.5px solid var(--rule); white-space:nowrap; color:var(--muted); }
+.tag-blue { border-color:var(--blue); color:var(--blue-text); }
+.zone { font-variant-numeric:tabular-nums; }
+
+/* a phone-width sheet resting over a dimmed page */
+.dim { position:absolute; inset:0; background:rgba(21,25,29,.55); display:flex; align-items:flex-end; }
+.sheet { width:100%; background:var(--raise); border-radius:20px 20px 0 0; padding:22px 18px 22px; display:grid; gap:14px; }
+.sheet h3 { font:800 1.5rem/1.1 var(--display); }
+.opts { position:relative; }
+.ac { border:1.5px solid var(--rule); border-radius:12px; background:var(--raise); margin-top:4px; overflow:hidden; }
+.ac div { padding:10px 14px; font-size:.95rem; } .ac div + div { border-top:1px solid var(--rule); } .ac b { color:var(--blue-text); }
+
+/* option 3: the suggestion appears only when it matters */
+.nudge { margin-top:10px; padding:12px 14px; border-radius:14px; background:color-mix(in srgb, var(--blue) 12%, transparent); box-shadow:inset 3px 0 0 var(--blue); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.nudge p { flex:1; min-width:160px; font-size:.9rem; }
+.ok { font-size:.875rem; color:var(--muted); }
+.ok::before { content:"✓ "; color:var(--blue-text); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Time zone setting</h1>
+  <p class="lede">Settings → General, under “Week starts on”. The compose file’s <b>TZ</b> is the starting value; you can set another here or use the one this device is in. The scenarios below: the time zone in effect is Europe/Madrid.</p>
+
+  <!-- 1 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>1. Value and a sheet</h2>
+      <p class="k">One quiet row that says what’s in effect and where it came from. “Change” opens a sheet with the two ways to set it.</p>
+      <p>Smallest footprint in General and the easiest to read. Setting it takes one extra tap for the sheet, which suits something you set once.</p>
+    </div>
+    <div class="col"><small>Row, and the sheet</small>
+      <div class="stack">
+        <div class="frame phone"><div class="pane">
+          <ul class="rows">
+            <li class="row"><div class="main"><span class="name">Theme</span></div><span class="input select-sm" style="width:auto">Match this device</span></li>
+            <li class="row"><div class="main"><span class="name">Week starts on</span><span class="meta">For weekly routines: which days count as this week.</span></div><span class="input select-sm" style="width:auto">Monday</span></li>
+            <li class="row"><div class="main"><span class="name">Time zone</span><span class="meta"><span class="zone">Europe/Madrid</span></span></div><button class="btn btn-quiet btn-sm">Change</button></li>
+          </ul>
+        </div></div>
+        <div class="frame phone" style="min-height:430px"><div class="pane" style="opacity:.45"><h2>General</h2></div>
+          <div class="dim"><div class="sheet">
+            <h3>Time zone</h3>
+            <button class="btn btn-strong">Use this device’s: <span class="zone">Europe/Madrid</span></button>
+            <div class="field">
+              <label for="a">Or enter one</label>
+              <input id="a" class="input" value="" placeholder="America/New_York">
+              <div class="hint">Region/City, like Europe/Madrid. Start typing to see matches.</div>
+            </div>
+            <button class="btn btn-primary">Save time zone</button>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>2. Inline, no sheet</h2>
+      <p class="k">The field and the device button are both in the row, so nothing to open. The field suggests zones as you type and saves when you leave it or press Enter.</p>
+      <p>Fewest taps, and the device’s zone is always on show. The row is taller than its neighbours, and a wrong entry shows its error in place.</p>
+    </div>
+    <div class="col"><small>Set by you, and a mistyped entry</small>
+      <div class="stack">
+        <div class="frame phone"><div class="pane">
+          <ul class="rows">
+            <li class="row"><div class="main"><span class="name">Week starts on</span></div><span class="input select-sm" style="width:auto">Monday</span></li>
+            <li class="row" style="display:block">
+              <div class="field">
+                <label for="b">Time zone</label>
+                <input id="b" class="input" value="America/New_York">
+                <div class="hint">Region/City, like Europe/Madrid.</div>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px">
+                <button class="btn btn-quiet btn-sm">Use this device’s: <span class="zone">Europe/Madrid</span></button>
+              </div>
+            </li>
+          </ul>
+        </div></div>
+        <div class="frame phone"><div class="pane">
+          <ul class="rows">
+            <li class="row" style="display:block">
+              <div class="field opts">
+                <label for="c">Time zone</label>
+                <input id="c" class="input" value="Europe/Ma" style="border-color:var(--blue)">
+                <div class="ac"><div><b>Europe/Ma</b>drid</div><div><b>Europe/Ma</b>lta</div><div><b>Europe/Ma</b>riehamn</div></div>
+              </div>
+            </li>
+            <li class="row" style="display:block">
+              <div class="field">
+                <label for="d">Time zone</label>
+                <input id="d" class="input" value="Madrid" style="border-color:var(--purple)">
+                <div class="err">Not a time zone. Use the Region/City form, like Europe/Madrid.</div>
+              </div>
+            </li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="opt">
+    <div class="txt">
+      <h2>3. Offer the device’s zone only when it differs</h2>
+      <p class="k">The row shows the zone in effect. When this device is somewhere else, a short prompt appears under it with the button. When they match, it just says so.</p>
+      <p>The button is there exactly when it’s useful, and the settings page stays calm the rest of the time. The device’s zone isn’t shown while they match (it’s the same as the value). Manual entry is behind “Other time zone”.</p>
+    </div>
+    <div class="col"><small>Device differs · device matches · entering another</small>
+      <div class="stack">
+        <div class="frame phone"><div class="pane">
+          <ul class="rows"><li class="row" style="display:block">
+            <div style="display:flex; gap:12px; align-items:center"><div class="main" style="flex:1"><span class="name">Time zone</span><span class="meta"><span class="zone">UTC</span></span></div><button class="btn btn-quiet btn-sm">Other</button></div>
+            <div class="nudge"><p>This device is in <b class="zone">Europe/Madrid</b>.</p><button class="btn btn-primary btn-sm">Use it</button></div>
+          </li></ul>
+        </div></div>
+        <div class="frame phone"><div class="pane">
+          <ul class="rows"><li class="row" style="display:block">
+            <div style="display:flex; gap:12px; align-items:center"><div class="main" style="flex:1"><span class="name">Time zone</span><span class="meta"><span class="zone">Europe/Madrid</span></span></div><button class="btn btn-quiet btn-sm">Other</button></div>
+            <p class="ok" style="margin-top:8px">Matches this device.</p>
+          </li></ul>
+        </div></div>
+        <div class="frame phone"><div class="pane">
+          <ul class="rows"><li class="row" style="display:block">
+            <div class="field">
+              <label for="e">Time zone</label>
+              <input id="e" class="input" placeholder="America/New_York" autofocus>
+              <div class="hint">Region/City, like Europe/Madrid.</div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:12px"><button class="btn btn-primary btn-sm">Save</button><button class="btn btn-quiet btn-sm">Cancel</button></div>
+          </li></ul>
+        </div></div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
