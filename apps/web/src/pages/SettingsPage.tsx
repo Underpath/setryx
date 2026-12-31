@@ -391,6 +391,7 @@ function WorkoutPrefs({ user }: { user: PublicUser }) {
       <li className="row"><Switch label="Keep the screen on" hint="During workouts only." checked={s.keepAwake} onChange={(v) => setSetting('keepAwake', v)} /></li>
       <li className="row"><Switch label="Spoken cues" hint="Says what’s next before each rest ends." checked={s.voice} onChange={(v) => setSetting('voice', v)} /></li>
       <li className="row"><Switch label="Sounds" hint="Chimes at the end of timers and the countdown." checked={s.sounds} onChange={(v) => setSetting('sounds', v)} /></li>
+      <li className="row"><Switch label="Join back-to-back rests" hint="Rests that follow each other run as one, with their times added together. Applies from your next workout." checked={s.joinRests} onChange={(v) => setSetting('joinRests', v)} /></li>
       <li className="row">
         <div className="main"><div className="name">Get-ready time</div><div className="meta">When a workout starts on a timed exercise, count down this long first, like a rest. Off at 0.</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

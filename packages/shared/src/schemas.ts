@@ -28,6 +28,8 @@ export const userSettingFields = {
   warnSeconds: z.number().int().min(0).max(60),
   /** Seconds of get-ready time before a workout that starts on a timed exercise; 0 for none. */
   leadInSeconds: z.number().int().min(0).max(60),
+  /** Run rests that follow each other as one rest in the player. */
+  joinRests: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']),
   /** First day of the week: 0 = Monday … 6 = Sunday. */
   weekStart: z.number().int().min(0).max(6),
@@ -48,6 +50,7 @@ export const defaultUserSettings: UserSettings = {
   showTapHint: true,
   warnSeconds: 10,
   leadInSeconds: 0,
+  joinRests: false,
   theme: 'system',
   weekStart: 0,
   streakUnit: 'weeks',

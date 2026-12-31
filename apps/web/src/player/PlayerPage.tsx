@@ -100,7 +100,7 @@ function NewSession({ user, workoutId }: { user: PublicUser; workoutId: string }
     return createPlayer({
       id: uid(), userId: user.id, workoutId: workout.id, workoutName: workout.name, icon: workout.icon,
       routineId: ctx?.routineId ?? null, routineEntryId: ctx?.entryId ?? null,
-      items: withLeadIn(workout.items, user.settings.leadInSeconds), exercises, now: Date.now(),
+      items: withLeadIn(workout.items, user.settings.leadInSeconds), exercises, joinRests: user.settings.joinRests, now: Date.now(),
     });
     // Built once: later refetches mustn't restart the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,8 +193,10 @@ function Player({ user, initial }: { user: PublicUser; initial: PlayerState }) {
     p.countdown !== null ? String(p.countdown) : step.kind === 'exercise' && step.targetType === 'reps' ? String(step.targetReps) : timer(left / 1000);
   const unit = p.countdown !== null ? '' : step.kind === 'exercise' && step.targetType === 'reps' ? 'reps' : '';
   // Timers keep one size whether they read 1:30 or 45, so the number doesn't jump when it passes a minute.
-  const isTimer = p.countdown === null && !(step.kind === 'exercise' && step.targetType === 'reps');
-  const fit = isTimer ? (numeral.length > 4 ? 0.5 : 0.6) : numeral.length <= 2 ? 1 : numeral.length === 3 ? 0.78 : 0.6;
+  // The 3-2-1 before resuming takes the size of the number it stands in for.
+  const counts = step.kind === 'exercise' && step.targetType === 'reps';
+  const usual = counts ? String(step.targetReps) : timer(left / 1000);
+  const fit = !counts ? (usual.length > 4 ? 0.5 : 0.6) : usual.length <= 2 ? 1 : usual.length === 3 ? 0.78 : 0.6;
 
   const title =
     step.kind === 'rest'
@@ -474,7 +476,7 @@ function NextLine({ step, name }: { step: FlatStep | null; name?: string }) {
   if (step.kind === 'exercise') {
     return (
       <>
-        <span className="load">{name}</span>
+        <span className="load">Next: {name}</span>
         <span className="cues">
           <Cue label={step.targetType === 'reps' ? 'Reps' : 'Hold'} value={step.targetType === 'reps' ? String(step.targetReps) : `${step.targetDurationS} s`} />
           {step.targetWeight != null && <Cue label="Weight" value={`${step.targetWeight} kg`} />}

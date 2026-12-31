@@ -41,6 +41,8 @@ export type PlayerState = {
   routineEntryId?: string | null;
   items: WorkoutItem[];
   exercises: Record<string, SnapshotExercise>;
+  /** Rests that follow each other run as one (fixed when the session starts). */
+  joinRests?: boolean;
   phase: 'ready' | 'running' | 'finished';
   index: number;
   /** ms timestamps */
@@ -67,13 +69,36 @@ export type PlayerEvent =
 
 const cache = new WeakMap<WorkoutItem[], FlatStep[]>();
 /** The flattened step list (memoised per snapshot). */
-export function stepsOf(s: Pick<PlayerState, 'items'>): FlatStep[] {
-  let steps = cache.get(s.items);
+const joinedCache = new WeakMap<WorkoutItem[], FlatStep[]>();
+
+export function stepsOf(s: Pick<PlayerState, 'items' | 'joinRests'>): FlatStep[] {
+  const memo = s.joinRests ? joinedCache : cache;
+  let steps = memo.get(s.items);
   if (!steps) {
     steps = flattenWorkout(s.items);
-    cache.set(s.items, steps);
+    if (s.joinRests) steps = joinRestSteps(steps);
+    memo.set(s.items, steps);
   }
   return steps;
+}
+
+/**
+ * Rests that follow each other become one, lasting as long as all of them together.
+ * It keeps the first one's place in the workout, and the first name any of them has.
+ */
+export function joinRestSteps(steps: FlatStep[]): FlatStep[] {
+  const out: FlatStep[] = [];
+  for (const step of steps) {
+    const prev = out[out.length - 1];
+    if (step.kind !== 'rest' || prev?.kind !== 'rest') {
+      out.push(step);
+      continue;
+    }
+    // Still in the same round: take the later position, so the end of a block is still recognised.
+    const sameRound = prev.superset && step.superset && prev.superset.id === step.superset.id && prev.superset.round === step.superset.round;
+    out[out.length - 1] = { ...prev, durationS: prev.durationS + step.durationS, label: prev.label ?? step.label, superset: sameRound ? step.superset : prev.superset };
+  }
+  return out;
 }
 
 export function currentStep(s: PlayerState): FlatStep | null {
@@ -112,6 +137,7 @@ export function createPlayer(init: {
   routineEntryId?: string | null;
   items: WorkoutItem[];
   exercises: Record<string, SnapshotExercise>;
+  joinRests?: boolean;
   now: number;
 }): PlayerState {
   return {

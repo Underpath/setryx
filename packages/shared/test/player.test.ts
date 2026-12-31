@@ -147,6 +147,22 @@ test('a get-ready rest goes in front of a workout that starts on a timed exercis
   assert.equal(next(s, T0 + 3000).state.index, 1, 'skipping the rest moves on to the first exercise');
 });
 
+test('back-to-back rests run as one when asked to', () => {
+  const rest = (id: string, durationS: number, label: string | null = null): WorkoutItem => ({ kind: 'rest', id, durationS, label });
+  const list: WorkoutItem[] = [ex('a', 'e-press'), rest('r1', 30), rest('r2', 45, 'Shake out'), ex('b', 'e-press')];
+  const make = (joinRests: boolean) => start(createPlayer({ id: 's', userId: 'u', workoutId: 'w', workoutName: 'W', icon: '', items: list, exercises, joinRests, now: T0 - 5000 }), T0);
+  let apart = next(make(false), T0).state;
+  assert.equal(remainingMs(apart, T0), 30_000);
+  let joined = next(make(true), T0).state;
+  assert.equal(remainingMs(joined, T0), 75_000);
+  const step = currentStep(joined)!;
+  assert.equal(step.kind === 'rest' && step.label, 'Shake out');
+  apart = next(next(apart, T0).state, T0).state;
+  joined = next(joined, T0).state;
+  assert.equal(currentStep(apart)!.id, 'b');
+  assert.equal(currentStep(joined)!.id, 'b', 'one skip passes both rests');
+});
+
 test('next-block preview shows on the last step of the last round', () => {
   let s = fresh();
   assert.equal(nextBlockPreview(s), null);
