@@ -457,14 +457,11 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .upnext-routine { font-weight: 700; color: var(--fg); text-decoration: none; }
 .upnext-routine:hover { color: var(--blue-text); }
 .upnext-mode { color: var(--muted); }
-.upnext-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .upnext-title { font: 800 clamp(1.9rem, 7vw, 2.5rem)/1 var(--display); letter-spacing: -.01em; min-width: 0; }
 .upnext-workout { color: inherit; text-decoration: none; }
 .upnext-workout:hover { color: var(--blue-text); }
 .upnext-meta { font-size: .875rem; color: var(--muted); }
 .upnext-actions { display: flex; gap: 8px; }
-.upnext-missed { list-style: none; display: grid; gap: 6px; }
-.upnext-missed li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .9rem; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--purple) 12%, transparent); }
 
 /* Rotation: plates on a bar. Done = green, next = blue, to come = outlined. */
 .rot-strip { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(58px, 1fr); gap: 10px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
@@ -677,3 +674,42 @@ textarea.input { resize: vertical; min-height: 88px; line-height: 1.45; }
 .info-pop li:last-child { border-bottom: 0; }
 .info-pop .n { font-weight: 700; }
 .info-pop .v { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* The player never scrolls, in either direction, on any screen. `clip` can't be scrolled at all
+   (`hidden` still can be, by focus or a swipe on some tablets). Only the side panel and sheets scroll. */
+html:has(.player), body:has(.player) { overflow: hidden; overscroll-behavior: none; }
+.player, .player .t-main, .player .tap-area { overflow: clip; overscroll-behavior: none; }
+.player { touch-action: pinch-zoom; }
+.player .t-scroll, .player .sheet { touch-action: pan-y pinch-zoom; overscroll-behavior: contain; }
+/* Short screens (a phone on its side): smaller type, so everything still fits. */
+@media (max-height: 500px) {
+  .player .tap-area { padding-block: 4px; }
+  .player .ex-name { font-size: 1.5rem; }
+  .player .load { font-size: 1.3rem; }
+  .player .tap-area > .big-slot { margin: 4px 0; min-height: 2.5rem; }
+  .player .tap-hint { margin-top: 6px; }
+  .player .cues { margin-top: 4px; font-size: .75rem; }
+  .player .cues b { font-size: 1.1rem; }
+  .player .p-bottom { gap: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .player .progress { margin-top: 6px; }
+  .player .logged { padding: 6px 10px; gap: 4px; }
+  .player .logged .lbl span { display: none; }
+  .player .stepper button { width: 36px; height: 36px; }
+  .player .ctrl { width: 48px; height: 48px; }
+  .player .ctrl-wrap { font-size: .7rem; gap: 2px; }
+}
+
+/* Choosing what to train: one row per workout, the whole row is the button. Missed ones are outlined in the
+   strip's purple; today's is filled. */
+.pick { list-style: none; display: grid; gap: 8px; }
+.pick-start { display: grid; grid-template-columns: 52px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 60px; padding: 6px 14px 6px 6px; border-radius: 14px; border: 1.5px solid var(--rule); color: inherit; text-decoration: none; }
+.pick-day { align-self: stretch; display: grid; place-items: center; border-radius: 9px; font: 800 1.15rem/1 var(--display); background: color-mix(in srgb, var(--purple) 16%, transparent); color: var(--purple-text); }
+.pick-name { display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.pick-name b { font: 800 1.35rem/1.1 var(--display); }
+.pick-name > span { font-size: .8rem; color: var(--muted); }
+.pick-start svg { width: 18px; height: 18px; fill: currentColor; }
+.pick-start:hover { border-color: var(--purple); }
+.pick-start.today { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pick-start.today .pick-day { background: rgba(255,255,255,.18); color: #fff; }
+.pick-start.today .pick-name > span { color: rgba(255,255,255,.85); }
+.pick-start:focus-visible { outline: 3px solid var(--blue-text); outline-offset: 2px; }

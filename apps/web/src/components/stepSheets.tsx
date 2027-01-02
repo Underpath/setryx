@@ -197,7 +197,7 @@ export function ExerciseStepSheet({
           </div>
           <div className="field-row">
             <Field label="Tempo" value={f.tempo} onChange={(e) => set({ tempo: e.target.value })} placeholder="3-1-1-0" />
-            <Field label="Reps in reserve" value={f.rir} onChange={(e) => set({ rir: e.target.value })} placeholder="2" />
+            <Field label="Reps in reserve" inputMode="numeric" value={f.rir} onChange={(e) => set({ rir: e.target.value })} placeholder="2" />
           </div>
           <Field label="Equipment" value={f.equipmentNote} onChange={(e) => set({ equipmentNote: e.target.value })} placeholder="Dumbbells, incline bench" hint="Shown on the checklist before you start." />
           <div className="field">

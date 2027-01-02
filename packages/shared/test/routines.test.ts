@@ -42,6 +42,16 @@ test('once: complete after the last workout', () => {
   assert.deepEqual(s, { kind: 'complete', finishedAt: '2026-11-24T10:00:00Z' });
 });
 
+test('weekly: a workout done today counts, whether it was today’s or a missed one', () => {
+  const r = { mode: 'weekly' as const, startedAt: '2026-11-01T00:00:00.000Z', entries: [entry('thu', 3), entry('fri', 4)] };
+  const friday = new Date('2026-11-27T12:00:00Z');
+  const status = (runs: { entryId: string; startedAt: string }[]) => routineStatus(r, runs, friday);
+  assert.equal(status([]).kind === 'week' && (status([]) as { doneToday: boolean }).doneToday, false);
+  assert.equal((status([run('thu', '2026-11-27T11:00:00Z')]) as { doneToday: boolean }).doneToday, true, 'a missed one');
+  assert.equal((status([run('fri', '2026-11-27T11:00:00Z')]) as { doneToday: boolean }).doneToday, true, 'today’s');
+  assert.equal((status([run('thu', '2026-11-26T11:00:00Z')]) as { doneToday: boolean }).doneToday, false, 'done yesterday');
+});
+
 test('weekly: today, missed earlier this week, and the next day when today is free', () => {
   assert.equal(weekdayOf(now), 3);
   assert.equal(startOfWeek(now).getDate(), 23, 'week starts Monday');

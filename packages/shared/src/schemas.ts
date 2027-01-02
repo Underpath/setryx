@@ -30,6 +30,8 @@ export const userSettingFields = {
   leadInSeconds: z.number().int().min(0).max(60),
   /** Run rests that follow each other as one rest in the player. */
   joinRests: z.boolean(),
+  /** On Today, let a workout missed earlier in the week be started; otherwise it is only listed. */
+  offerMissed: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']),
   /** First day of the week: 0 = Monday … 6 = Sunday. */
   weekStart: z.number().int().min(0).max(6),
@@ -51,6 +53,7 @@ export const defaultUserSettings: UserSettings = {
   warnSeconds: 10,
   leadInSeconds: 0,
   joinRests: false,
+  offerMissed: false,
   theme: 'system',
   weekStart: 0,
   streakUnit: 'weeks',

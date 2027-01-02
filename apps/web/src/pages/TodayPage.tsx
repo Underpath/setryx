@@ -4,7 +4,7 @@ import { type PlayerState, type PublicUser, stepsOf } from '@setryx/shared';
 import { TopBar } from '../components/Shell.tsx';
 import { SignInAlerts } from './AdminPage.tsx';
 import { formatMinutes, useRestartRoutine, useWorkouts } from '../data.ts';
-import { UpNextCard, useRoutineStatuses } from '../components/routines.tsx';
+import { UpNextCard, settledForToday, useRoutineStatuses } from '../components/routines.tsx';
 import { SESSION_EVENT, loadActive } from '../player/storage.ts';
 import { dropFromOutbox, useOutbox } from '../sync/outbox.ts';
 
@@ -104,7 +104,7 @@ function ResumeBanner({ session }: { session: PlayerState }) {
 function UpNext({ user }: { user: PublicUser }) {
   const { list } = useRoutineStatuses(user.id);
   const restart = useRestartRoutine();
-  const active = list.filter((s) => s.routine.active && s.status.kind !== 'empty');
+  const active = list.filter((s) => s.routine.active && s.status.kind !== 'empty' && !settledForToday(s.status));
   if (!active.length) return null;
   return (
     <section className="section upnext-list" aria-label="Up next">
@@ -112,6 +112,7 @@ function UpNext({ user }: { user: PublicUser }) {
         <UpNextCard
           key={item.routine.id}
           item={item}
+          offerMissed={user.settings.offerMissed}
           restarting={restart.isPending && restart.variables === item.routine.id}
           onRestart={() => restart.mutate(item.routine.id)}
         />

@@ -434,6 +434,7 @@ function GeneralPrefs({ user }: { user: PublicUser }) {
           {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
         </select>
       </li>
+      <li className="row"><Switch label="Offer missed workouts" hint="On Today, start any workout you missed earlier in the week. When off, they’re only listed as not done." checked={s.offerMissed} onChange={(v) => setSetting('offerMissed', v)} /></li>
       <li className="row tz-row"><TimeZoneField user={user} /></li>
     </ul>
   );

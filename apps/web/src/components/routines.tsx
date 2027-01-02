@@ -86,7 +86,7 @@ export function RoutineStrip({ routine, runs, status, weekStart }: RoutineWithSt
 }
 
 /** Today's "Up next" for one active routine. */
-export function UpNextCard({ item, onRestart, restarting }: { item: RoutineWithStatus; onRestart: () => void; restarting: boolean }) {
+export function UpNextCard({ item, onRestart, restarting, offerMissed }: { item: RoutineWithStatus; onRestart: () => void; restarting: boolean; offerMissed: boolean }) {
   const { routine, status } = item;
   const head = (
     <div className="upnext-head">
@@ -116,30 +116,24 @@ export function UpNextCard({ item, onRestart, restarting }: { item: RoutineWithS
     return (
       <article className="upnext">
         {head}
-        <div className="upnext-main">
-          <h2 className="upnext-title">
-            <Link className="upnext-workout" to={`/workouts/${e.workoutId}`} state={{ from: '/' }}>
-              {e.icon && <span aria-hidden>{e.icon} </span>}
-              {e.workoutName}
-            </Link>
-          </h2>
-          <Link className="btn btn-primary" to={playUrl(routine.id, e)}>Start</Link>
-        </div>
-        <p className="upnext-meta">
-          Workout {status.position} of {status.total}
-          {status.lastDoneAt ? `, last one ${ago(status.lastDoneAt)}` : ''}
-        </p>
         <RoutineStrip {...item} />
+        <ul className="pick">
+          <PickRow today to={playUrl(routine.id, e)} entry={e} day="Next"
+            note={`Workout ${status.position} of ${status.total}${status.lastDoneAt ? `, last one ${ago(status.lastDoneAt)}` : ''}`} />
+        </ul>
       </article>
     );
   }
 
   // Weekly
-  const todo = status.today.filter((t) => !t.doneAt);
+  const todo = status.today.filter((t) => !t.doneAt).map((t) => t.entry);
+  // Newest first: today's, then the missed ones from the most recent back.
+  const missed = [...status.missed].reverse();
+  const offered = offerMissed ? missed : [];
   return (
     <article className="upnext">
       {head}
-      {status.today.length === 0 ? (
+      {status.today.length === 0 && offered.length === 0 && (
         <>
           <h2 className="upnext-title">Rest day</h2>
           {status.upcoming && (
@@ -148,35 +142,47 @@ export function UpNextCard({ item, onRestart, restarting }: { item: RoutineWithS
             </p>
           )}
         </>
-      ) : todo.length === 0 ? (
+      )}
+      {status.today.length > 0 && todo.length === 0 && offered.length === 0 && (
         <>
           <h2 className="upnext-title">Done for today</h2>
           <p className="upnext-meta">{status.today.map((t) => t.entry.workoutName).join(', ')} done.</p>
         </>
-      ) : (
-        todo.map(({ entry }) => (
-          <div className="upnext-main" key={entry.id}>
-            <h2 className="upnext-title">
-              <Link className="upnext-workout" to={`/workouts/${entry.workoutId}`} state={{ from: '/' }}>
-                {entry.icon && <span aria-hidden>{entry.icon} </span>}
-                {entry.workoutName}
-              </Link>
-            </h2>
-            <Link className="btn btn-primary" to={playUrl(routine.id, entry)}>Start</Link>
-          </div>
-        ))
       )}
-      {status.missed.length > 0 && (
-        <ul className="upnext-missed">
-          {status.missed.map((e) => (
-            <li key={e.id}>
-              <span>Missed {WEEKDAYS[e.weekday!]}: <Link className="upnext-workout" to={`/workouts/${e.workoutId}`} state={{ from: '/' }}><b>{e.workoutName}</b></Link></span>
-              <Link className="btn btn-sm" to={playUrl(routine.id, e)}>Do it now</Link>
-            </li>
+      <RoutineStrip {...item} />
+      {todo.length + offered.length > 0 && (
+        <ul className="pick" aria-label="Choose a workout to start">
+          {todo.map((e) => <PickRow key={e.id} today to={playUrl(routine.id, e)} entry={e} day="Today" note="Today’s workout" />)}
+          {offered.map((e) => (
+            <PickRow key={e.id} to={playUrl(routine.id, e)} entry={e} day={WEEKDAYS[e.weekday!]!.slice(0, 3)} note={`Missed ${WEEKDAYS[e.weekday!]}`} />
           ))}
         </ul>
       )}
-      <RoutineStrip {...item} />
+      {!offerMissed && missed.length > 0 && (
+        <p className="upnext-meta">{missed.map((e) => `Missed ${WEEKDAYS[e.weekday!]}: ${e.workoutName}`).join('. ')}</p>
+      )}
     </article>
   );
+}
+
+/** One workout that can be started now: the day it belongs to, its name, and the whole row as the button. */
+function PickRow({ to, entry, day, note, today }: { to: string; entry: RoutineEntry; day: string; note: string; today?: boolean }) {
+  return (
+    <li>
+      <Link className={today ? 'pick-start today' : 'pick-start'} to={to}>
+        <span className="pick-day">{day}</span>
+        <span className="pick-name">
+          <b>{entry.icon && <span aria-hidden>{entry.icon} </span>}{entry.workoutName}</b>
+          <span>{note}</span>
+        </span>
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M8 5l11 7-11 7z" /></svg>
+      </Link>
+    </li>
+  );
+}
+
+/** A weekly routine steps off Today once you've trained, unless today has a second workout still waiting. */
+export function settledForToday(status: RoutineStatus): boolean {
+  if (status.kind !== 'week' || !status.doneToday) return false;
+  return !(status.today.length > 1 && status.today.some((t) => !t.doneAt));
 }

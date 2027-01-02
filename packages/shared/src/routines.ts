@@ -73,6 +73,8 @@ export type RoutineStatus =
       today: { entry: RoutineEntry; doneAt: string | null }[];
       /** Earlier this week and not done yet. */
       missed: RoutineEntry[];
+      /** Whether any workout of this routine, today's or a missed one, was done today. */
+      doneToday: boolean;
       /** When nothing is on today: the next day with workouts. */
       upcoming: { weekday: number; entries: RoutineEntry[] } | null;
     }
@@ -121,7 +123,9 @@ export function routineStatus(r: Pick<Routine, 'mode' | 'entries' | 'startedAt'>
         if (list.length) upcoming = { weekday: day, entries: list };
       }
     }
-    return { kind: 'week', today, missed, upcoming };
+    const dayOf = (d: Date) => (tz ? wallClock(d, tz) : d).toDateString();
+    const doneToday = valid.some((x) => dayOf(new Date(x.startedAt)) === dayOf(now));
+    return { kind: 'week', today, missed, doneToday, upcoming };
   }
 
   const last = valid[0];
